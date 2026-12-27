@@ -587,7 +587,7 @@ function evaluate(input: ScoreInput): Evaluated {
     red("link_lookalike", "message", W.linkLookalike, "A link copies the company's website", `This link isn't on ${officialLabel}, but it's made to look like it.`, fakeSite);
   }
   const imitation = platformImitation(text);
-  if (imitation && !flags.some((f) => f.id === "lookalike_domain")) {
+  if (imitation && registrableDomain(imitation.host) !== registrableDomain(official) && !flags.some((f) => f.id === "lookalike_domain")) {
     red("link_lookalike", "message", W.linkLookalike, `A web address imitates ${imitation.brand}`, `This address uses ${imitation.brand}'s name but isn't ${imitation.brand}'s website.`, imitation.host);
   }
   const puny = firstWith("punycode");

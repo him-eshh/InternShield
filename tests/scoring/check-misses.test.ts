@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { loadMessages, toInput } from "@/eval/load";
 import { backstop } from "@/lib/scoring/backstop";
 import { score } from "@/lib/scoring/score";
-import { facts, input, sender } from "./helpers";
+import { company, facts, input, sender } from "./helpers";
 
 const byName = new Map(loadMessages().map((m) => [m.name, m]));
 const run = (name: string) => score(toInput(byName.get(name)!));
@@ -121,4 +121,12 @@ describe("narrowed false alarms", () => {
     ["Remote data entry at $35 an hour. No interview needed.", "no_interview"],
     ["Seasonal packers, $15 an hour, no interview. Message us on Telegram.", "no_interview"],
   ])("still flags: %s", (t, id) => expect(ids(t)).toContain(id));
+});
+
+describe("platform imitation", () => {
+  it("leaves the company's own confirmed site alone", () => {
+    const text = "Greenhouse Careers Group is hiring. Apply at greenhouse-careers.org.";
+    expect(ids(text)).toContain("link_lookalike");
+    expect(ids(text, { steps: { company: company("greenhouse-careers.org") } })).not.toContain("link_lookalike");
+  });
 });
