@@ -118,7 +118,7 @@ function numberKey(raw: string): string {
   const suffix = /%|percent/.test(lower) ? "%" : /x$/.test(lower) ? "x" : /k$/.test(lower) ? "k" : /bn$/.test(lower) ? "bn" : /m$/.test(lower) ? "m" : "";
   return digits + suffix;
 }
-const numberKeys = (s: string) => new Set([...s.normalize("NFKC").matchAll(NUMBER_RE)].map((m) => numberKey(m[0])));
+export const numberKeys = (s: string) => new Set([...s.normalize("NFKC").matchAll(NUMBER_RE)].map((m) => numberKey(m[0])));
 
 // A metric is a claim about the nearby work, not just a number that occurs
 // somewhere in the bullet. Stop at the next number so two achievements cannot

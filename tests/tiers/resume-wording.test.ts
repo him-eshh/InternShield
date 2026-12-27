@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PROMPT_EXAMPLES, SYSTEM } from "@/lib/server/rewriteEdits";
 import { checkedEdits, checkEdit } from "@/lib/tiers/resumeEdits";
-import { docLines, parseTextResume } from "@/lib/tiers/resumeModel";
+import { parseTextResume } from "@/lib/tiers/resumeModel";
 import { draftResumeEdits } from "@/lib/client/resumeEditor";
 import { buildResumePlan } from "@/lib/tiers/resumePlan";
 
@@ -11,8 +11,8 @@ describe("edit wording limits", () => {
   it("allows two more words than the original, not three", () => {
     const two = "Built a club website with JavaScript for the new student robotics club team.";
     const three = "Built a club website with JavaScript for the new and big student robotics team.";
-    expect(checkEdit({ resume: original, original, proposed: two }).failures).not.toContain("words");
-    expect(checkEdit({ resume: original, original, proposed: three }).failures).toContain("words");
+    expect(checkEdit({ resume: original, original, proposed: two, keywords: [] }).failures).not.toContain("words");
+    expect(checkEdit({ resume: original, original, proposed: three, keywords: [] }).failures).toContain("words");
   });
   it("allows one newly added posting term, not two", () => {
     const base = "Built a club website for the student robotics team using several tools.";
@@ -53,5 +53,19 @@ describe("draftResumeEdits with nothing to show", () => {
   it("reports failed drafts as blocked", async () => {
     await expect(run({ edits: [], blocked: true })).resolves.toEqual({ edits: [], blocked: true });
     await expect(run({ edits: [{ lineId: "l0", proposed: "Built a club website with Rust." }] })).resolves.toEqual({ edits: [], blocked: true });
+  });
+});
+
+describe("numbers stay in", () => {
+  it.each([
+    ["Built a web app that tracks event sign-ups for a club of 40 members.", "Built a web app that tracks event sign-ups for a club."],
+    ["Organized three campus food drives with eight volunteers.", "Organized campus food drives with eight volunteers."],
+  ])("rejects dropping a number from: %s", (original, proposed) => {
+    expect(checkEdit({ resume: original, original, proposed, keywords: [] }).failures).toContain("number");
+  });
+  it("accepts a shorter edit that keeps every number, and leaves your own typed edits free", () => {
+    const original = "Organized three campus food drives each year with a team of eight volunteers.";
+    expect(checkEdit({ resume: original, original, proposed: "Organized three campus food drives with a team of eight volunteers.", keywords: [] })).toMatchObject({ ok: true });
+    expect(checkEdit({ resume: original, original, proposed: "Organized campus food drives each year with a team of volunteers." }).failures).not.toContain("number");
   });
 });

@@ -1,13 +1,13 @@
 import { keepsWordLayout, WORD_LAYOUT } from "./resumeLayout";
 // Deterministic checks every suggested edit must pass (brief R3), shared by the browser and /api/rewrite.
 // Order of cost: cheap string rules first, the fact guard last.
-import { guardRewrite } from "./resumeGuard";
+import { guardRewrite, numberKeys } from "./resumeGuard";
 import { canon, termRe } from "./resumeGuard";
 import { docLines, docText, sectionOf } from "./resumeModel";
 import { adjectiveStack, bannedIn, emDashCount, styleIssues } from "./resumeTells";
 import { LINE_GROWTH, MAX_ADDED_WORDS, MAX_EDITS, TOTAL_GROWTH, type ResumeDoc, type ResumeLine, type ResumeEdit, type ResumeSource } from "./resumeTypes";
 
-type EditFailure = "empty" | "unchanged" | "multiline" | "length" | "words" | "keywords" | "rewrite" | "fact" | "tell" | "dash" | "stack" | "style" | "width";
+type EditFailure = "empty" | "unchanged" | "multiline" | "length" | "words" | "keywords" | "number" | "rewrite" | "fact" | "tell" | "dash" | "stack" | "style" | "width";
 
 interface EditCheck {
   ok: boolean;
@@ -25,9 +25,13 @@ interface CheckInput {
   facts?: string[];
   posting?: string | null;
   source?: ResumeSource;
-  /** Posting keywords; an edit may newly bring in at most one. */
+  /** Posting keywords. Given for AI drafts only, which also turns on the draft limits: few added words, one new term, no lost numbers. */
   keywords?: string[];
 }
+
+// "one" is left out: it is a pronoun as often as a count.
+const NUMBER_WORDS = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const counts = (s: string) => numberKeys(s.replace(/\b[a-z]+\b/gi, (w) => { const i = NUMBER_WORDS.indexOf(w.toLowerCase()); return i < 0 ? w : String(i + 2); }));
 
 const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
 const words = (s: string) => canon(s).trim().split(" ").filter(Boolean);
@@ -57,10 +61,14 @@ export function checkEdit(i: CheckInput): EditCheck {
   if (i.source === "docx" && !keepsWordLayout(original, proposed)) fail("width", WORD_LAYOUT);
   if (canon(proposed) === canon(original) && proposed === original) fail("unchanged");
   if (proposed.length > Math.floor(original.length * LINE_GROWTH)) fail("length", `${proposed.length} > ${Math.floor(original.length * LINE_GROWTH)} chars`);
-  const maxWords = wordCount(original) + MAX_ADDED_WORDS;
-  if (wordCount(proposed) > maxWords) fail("words", `${wordCount(proposed)} > ${maxWords} words`);
-  const added = addedKeywords(i.keywords ?? [], original, proposed);
-  if (added.length > 1) fail("keywords", `adds posting terms ${added.join(", ")}; add at most one`);
+  if (i.keywords) {
+    const maxWords = wordCount(original) + MAX_ADDED_WORDS;
+    if (wordCount(proposed) > maxWords) fail("words", `${wordCount(proposed)} > ${maxWords} words`);
+    const kept = counts(proposed);
+    if ([...counts(original)].some((n) => !kept.has(n))) fail("number", "drops a number from the original; keep every number");
+    const added = addedKeywords(i.keywords, original, proposed);
+    if (added.length > 1) fail("keywords", `adds posting terms ${added.join(", ")}; add at most one`);
+  }
   if (keptShare(original, proposed) < 0.5) fail("rewrite", "keeps under half of the original words");
 
   const banned = bannedIn(proposed);
