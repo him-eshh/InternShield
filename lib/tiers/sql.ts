@@ -1,6 +1,8 @@
 // SQL round: made-up school data, 6 questions, result-set grader (findings 04 section 3d).
 // The user's query and the reference query run on the same seeded sql.js DB in public/workers/sql-runner.js.
 
+import type { ProblemLevel } from "./types";
+
 export interface ResultSet {
   columns: string[];
   rows: unknown[][];
@@ -8,6 +10,9 @@ export interface ResultSet {
 interface SqlProblem {
   id: string;
   title: string;
+  difficulty: ProblemLevel;
+  /** Question-bank topic names, so one topic filter matches both. */
+  topics: string[];
   prompt: string;
   /** Column names the answer must use (any order). */
   columns: string[];
@@ -45,6 +50,8 @@ export const SQL_PROBLEMS: SqlProblem[] = [
   {
     id: "sql-enrolled",
     title: "Who takes what",
+    difficulty: "warmup",
+    topics: ["hash table"],
     prompt: "List every enrollment as the student's name and the course title.",
     columns: ["name", "title"],
     ordered: false,
@@ -54,6 +61,8 @@ export const SQL_PROBLEMS: SqlProblem[] = [
   {
     id: "sql-majors",
     title: "Students per major",
+    difficulty: "easy",
+    topics: ["counting", "sorting"],
     prompt: "Count the students in each major. Sort by the count, highest first, then by major A to Z.",
     columns: ["major", "students"],
     ordered: true,
@@ -62,6 +71,8 @@ export const SQL_PROBLEMS: SqlProblem[] = [
   {
     id: "sql-not-enrolled",
     title: "Not enrolled",
+    difficulty: "easy",
+    topics: ["hash table"],
     prompt: "Find the students who aren't enrolled in any course.",
     columns: ["name"],
     ordered: false,
@@ -70,6 +81,8 @@ export const SQL_PROBLEMS: SqlProblem[] = [
   {
     id: "sql-top-courses",
     title: "High-average courses",
+    difficulty: "medium",
+    topics: ["counting", "math"],
     prompt:
       "Find the courses whose average finished grade is at least 85. In-progress grades are NULL and don't count. Round the average to 1 decimal.",
     columns: ["title", "avg_grade"],
@@ -80,6 +93,8 @@ export const SQL_PROBLEMS: SqlProblem[] = [
   {
     id: "sql-progress",
     title: "Finished and in progress",
+    difficulty: "medium",
+    topics: ["counting", "hash table"],
     prompt:
       "For each student with at least one enrollment, count finished courses (a grade) and in-progress courses (grade is NULL).",
     columns: ["name", "finished", "in_progress"],
@@ -90,6 +105,8 @@ export const SQL_PROBLEMS: SqlProblem[] = [
   {
     id: "sql-rank",
     title: "Rank within a course",
+    difficulty: "medium",
+    topics: ["sorting", "ordered set"],
     prompt:
       "Rank students by grade inside each course, highest grade = 1, ties share a rank. Finished grades only.",
     columns: ["title", "name", "grade", "rnk"],

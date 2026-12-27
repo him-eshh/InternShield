@@ -350,9 +350,15 @@ export interface CodeTest {
   args: unknown[];
   expected: unknown;
 }
+export type ProblemLevel = "warmup" | "easy" | "medium" | "hard";
 export interface CodingProblem {
   id: string;
   title: string;
+  difficulty: ProblemLevel;
+  /** Question-bank topic names, so one topic filter matches both. */
+  topics: string[];
+  /** Idea, next sub-step, small worked example. Never code. Without them the AI writes hints. */
+  hints?: [string, string, string];
   /** Shown to the user; also the interview question. */
   prompt: string;
   functionName: string;

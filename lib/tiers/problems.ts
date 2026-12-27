@@ -2,20 +2,21 @@
 // All problems are made up. Expected outputs are plain JSON (no tuples, no NaN) with a defined order.
 import type { CaseOutput, CodeTest, CodingProblem, GradeResult } from "./types";
 import { DEBUG_PROBLEMS } from "./debugging";
+import { PATTERN_PROBLEMS, starter } from "./patternProblems";
 
 const EPS = 1e-9;
-
-function starter(name: string, params: string): CodingProblem["starter"] {
-  return {
-    python: `def ${name}(${params}):\n    # Your code here\n    pass\n`,
-    javascript: `function ${name}(${params}) {\n  // Your code here\n}\n`,
-  };
-}
 
 export const PROBLEMS: CodingProblem[] = [
   {
     id: "count-vowels",
     title: "Count the vowels",
+    difficulty: "warmup",
+    topics: ["string", "counting"],
+    hints: [
+      "Look at one letter at a time and count the ones you care about.",
+      "Make the letter lowercase, check whether it is one of the five vowels, and add 1 to a running total if it is.",
+      "By hand with Sea: s is not a vowel, total 0. e is, total 1. a is, total 2. The answer is 2.",
+    ],
     prompt:
       "Write count_vowels(s) that returns how many vowels (a, e, i, o, u, upper or lower case) are in the string s. Y is not a vowel.",
     functionName: "count_vowels",
@@ -36,6 +37,13 @@ export const PROBLEMS: CodingProblem[] = [
   {
     id: "reverse-words",
     title: "Reverse the words",
+    difficulty: "easy",
+    topics: ["string"],
+    hints: [
+      "Separate the words first, then worry about their order.",
+      "Split on spaces, throw away the empty pieces that extra spaces leave behind, reverse what remains and join with one space.",
+      "By hand with two spaces before red and after it, then blue: the pieces include empty ones. Keep red and blue, flip them to blue, red, and join them: blue red.",
+    ],
     prompt:
       "Write reverse_words(s) that returns the words of s in reverse order, joined by single spaces. Words are separated by one or more spaces; ignore leading and trailing spaces.",
     functionName: "reverse_words",
@@ -56,6 +64,13 @@ export const PROBLEMS: CodingProblem[] = [
   {
     id: "two-sum",
     title: "Two numbers that add up",
+    difficulty: "easy",
+    topics: ["array", "hash table"],
+    hints: [
+      "For each number, you know exactly which partner it needs.",
+      "Remember each number you pass with its position. Before storing the current one, check whether its partner, target minus the number, is already stored.",
+      "By hand, numbers 4, 1, 6 and target 7: 4 needs 3, store 4 at 0. 1 needs 6, store 1 at 1. 6 needs 1, stored at 1, so the answer is positions 1 and 2.",
+    ],
     prompt:
       "Write two_sum(nums, target) that returns [i, j] with i < j where nums[i] + nums[j] == target. Each input has exactly one answer, and you may not use the same position twice.",
     functionName: "two_sum",
@@ -76,6 +91,13 @@ export const PROBLEMS: CodingProblem[] = [
   {
     id: "running-max",
     title: "Running maximum",
+    difficulty: "warmup",
+    topics: ["array", "prefix sum"],
+    hints: [
+      "Each answer can be built from the answer just before it.",
+      "Carry the largest value seen so far. For each number, update it if the number is bigger, then write it into the result.",
+      "By hand with 2, 7, 4: best is 2, write 2. 7 is bigger, write 7. 4 is not, write 7 again. Result 2, 7, 7.",
+    ],
     prompt:
       "Write running_max(nums) that returns a list where position i holds the largest value among nums[0] through nums[i]. An empty list gives an empty list.",
     functionName: "running_max",
@@ -95,6 +117,13 @@ export const PROBLEMS: CodingProblem[] = [
   {
     id: "group-anagrams",
     title: "Group the anagrams",
+    difficulty: "medium",
+    topics: ["string", "hash table", "sorting"],
+    hints: [
+      "Words made of the same letters can share one label.",
+      "Use each word with its letters sorted as the label and collect words under it. Then sort inside each group and order the groups by first word.",
+      "By hand with ten, net, a: ten and net both get the label ent, a gets a. Groups are net, ten and a. Ordered by first word: a, then net, ten.",
+    ],
     prompt:
       "Write group_anagrams(words) that groups words made of the same letters. Sort the words inside each group alphabetically, then sort the groups by their first word. All words are lowercase.",
     functionName: "group_anagrams",
@@ -111,6 +140,7 @@ export const PROBLEMS: CodingProblem[] = [
       { args: [["dusty", "study", "night", "thing", "act"]], expected: [["act"], ["dusty", "study"], ["night", "thing"]] },
     ],
   },
+  ...PATTERN_PROBLEMS,
 ];
 
 export function getProblem(id: string | null | undefined): CodingProblem | null {
