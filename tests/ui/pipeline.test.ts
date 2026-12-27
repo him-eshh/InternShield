@@ -38,6 +38,21 @@ const explain = () => done({ text: "ok", source: "ai" });
 const opts = { log: false, failParam: null, timeouts: { company: 40 } } as const;
 
 describe("runPipeline", () => {
+  it("scores the answers given on the form and never re-asks them, including on retry", async () => {
+    const f = makeFetch({ "/api/extract": () => done(scamFacts), "/api/explain": explain });
+    const answers = { who_first: "no", asked_to_do: ["pay"] } as const;
+    const withAnswers: PipelineInput = { ...input, text: "Hi, we have an internship role at Acme for you. Are you free to talk?", source: null, stage: null, answers: { who_first: answers.who_first, asked_to_do: [...answers.asked_to_do] } };
+    const a = await runPipeline(withAnswers, { ...opts, fetch: f.fn });
+    const b = await runPipeline(withAnswers, { ...opts, fetch: f.fn }, a.steps);
+    for (const out of [a, b]) {
+      expect(out.scoreInput.answers).toEqual(withAnswers.answers);
+      expect(out.report?.level).toBe("high");
+      expect(out.report?.flags.map((x) => x.id)).toContain("unsolicited");
+      expect(out.report?.questions.map((q) => q.id)).not.toContain("who_first");
+      expect(out.report?.questions.map((q) => q.id)).not.toContain("asked_to_do");
+    }
+  });
+
   it("step 2 timeout skips step 4, still scores, and retry re-runs only steps 2 and 4", async () => {
     const first = makeFetch({
       "/api/extract": () => done(scamFacts),

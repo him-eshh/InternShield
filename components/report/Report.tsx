@@ -176,7 +176,7 @@ function ReportBody({ outcome, input, onRetry, onAgain, fetchImpl, extras, nextS
 
   // Announce the result once it's on screen. After an answer, only when the level moved:
   // the ring announces the score change itself.
-  const spoken = Object.keys(answers).length === 0 || report.level !== initial.level ? announcement(report) : "";
+  const spoken = lastId === null || report.level !== initial.level ? announcement(report) : "";
   useEffect(() => {
     const id = setTimeout(() => setAnnounce(spoken), 400);
     return () => clearTimeout(id);

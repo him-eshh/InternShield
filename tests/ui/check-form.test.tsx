@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import CheckForm, { messageIssue, type CheckSubmit } from "@/components/CheckForm";
+import CheckForm, { messageIssue, pickAnswer, type CheckSubmit } from "@/components/CheckForm";
 
 const noop = () => {};
 
@@ -22,25 +22,34 @@ describe("CheckForm (C8)", () => {
     expect(messageIssue("Hi, we would like to offer you an internship role.")).toBeNull();
   });
 
-  it("folds context pills into a collapsed disclosure", () => {
+  it("shows sender, company and every context question without opening anything", () => {
     const html = renderToStaticMarkup(<CheckForm initial={null} onSubmit={noop} />);
-    const open = html.match(/<details[^>]*>/)?.[0] ?? "";
-    expect(open).not.toBe("");
-    expect(open).not.toMatch(/\sopen/);
-    expect(html).toContain("More context");
+    expect(html).not.toContain("<details");
+    expect(html).not.toContain("Add sender and company");
+    expect(html).toContain('id="sender"');
+    expect(html).toContain('id="company"');
+    for (const q of ["Where did it come from?", "Where are you with them?", "Did you apply for this job first?", "Have they asked you to do any of these?"]) {
+      expect(html).toContain(`>${q}</legend>`);
+    }
+    expect(html).not.toContain('aria-pressed="true"');
   });
 
-  it("hides sender and company until autofill or Add sender and company", () => {
-    const empty = renderToStaticMarkup(<CheckForm initial={null} onSubmit={noop} />);
-    expect(empty).not.toContain('id="sender"');
-    expect(empty).not.toContain('id="company"');
-    expect(empty).toContain("Add sender and company");
+  it("restores the answers it was given", () => {
+    const init: CheckSubmit = { text: "x".repeat(40), form: { sender: null, company: null }, source: null, stage: null, exampleId: null, answers: { who_first: "no", asked_to_do: ["pay", "crypto"] } };
+    const html = renderToStaticMarkup(<CheckForm initial={init} onSubmit={noop} />);
+    const pressed = [...html.matchAll(/aria-pressed="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
+    expect(pressed).toEqual(["No, they found me", "Pay or buy something", "Send crypto or &quot;top up&quot;"]);
+  });
 
-    const init: CheckSubmit = { text: "x".repeat(40), form: { sender: "a@b.com", company: "Acme" }, source: null, stage: null, exampleId: null };
-    const filled = renderToStaticMarkup(<CheckForm initial={init} onSubmit={noop} />);
-    expect(filled).toContain('id="sender"');
-    expect(filled).toContain('id="company"');
-    expect(filled).not.toContain("Add sender and company");
+  it("toggles a form answer: unset removes it, None yet and Not sure stand alone", () => {
+    expect(pickAnswer({}, "who_first", "yes")).toEqual({ who_first: "yes" });
+    expect(pickAnswer({ who_first: "yes" }, "who_first", "yes")).toEqual({});
+    expect(pickAnswer({}, "asked_to_do", "pay")).toEqual({ asked_to_do: ["pay"] });
+    expect(pickAnswer({ asked_to_do: ["pay"] }, "asked_to_do", "crypto")).toEqual({ asked_to_do: ["pay", "crypto"] });
+    expect(pickAnswer({ asked_to_do: ["pay"] }, "asked_to_do", "pay")).toEqual({});
+    expect(pickAnswer({ asked_to_do: ["pay"] }, "asked_to_do", "none")).toEqual({ asked_to_do: "none" });
+    expect(pickAnswer({ asked_to_do: "none" }, "asked_to_do", "pay")).toEqual({ asked_to_do: ["pay"] });
+    expect(pickAnswer({ asked_to_do: "unknown" }, "asked_to_do", "unknown")).toEqual({});
   });
 
   it("never uses verdict words", () => {
