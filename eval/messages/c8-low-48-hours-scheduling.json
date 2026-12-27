@@ -1,0 +1,18 @@
+{
+  "note": "Ordinary interview scheduling within 48 hours.",
+  "text": "Thanks for applying to the analyst internship. Please pick an interview time on the calendar within 48 hours so we can confirm the panel.",
+  "expectedLevel": "low",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

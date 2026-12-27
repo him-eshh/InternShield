@@ -4,7 +4,7 @@ import { LEVEL_LABELS, type Answers, type Question, type QuestionId, type RiskLe
 
 const NOT_SURE = { value: "unknown", label: "Not sure" };
 
-const QUESTIONS: Record<QuestionId, Question> = {
+export const QUESTIONS: Record<QuestionId, Question> = {
   asked_to_do: {
     id: "asked_to_do",
     text: "Have they asked you to do any of these?",

@@ -5,8 +5,10 @@ import { EXAMPLES } from "../examples";
 import { fallbackExplanation } from "../explainFallback";
 import { score } from "../scoring/score";
 import { backstop, type BackstopId } from "../scoring/backstop";
+import { platformImitation } from "../scoring/links";
 import { cleanText } from "../scoring/unicode";
 import type {
+  Answers,
   ApiResponse,
   CompanyData,
   CompanyRequest,
@@ -60,6 +62,8 @@ export interface PipelineInput {
   profile: Profile | null;
   resumeText: string | null;
   exampleId?: "scam" | "real" | null;
+  /** Context the user gave on the form; scored from the first run. */
+  answers?: Answers;
 }
 
 export interface Explanation {
@@ -83,7 +87,7 @@ export interface PipelineOutcome {
   notJob: boolean;
   steps: StepResults;
   facts: Facts | null;
-  /** Everything score() was given except answers (quick questions re-score with these). */
+  /** Everything score() was given (quick questions re-score with these, overriding answers). */
   scoreInput: ScoreInput;
   report: Report | null;
   explanation: Explanation | null;
@@ -240,7 +244,8 @@ export async function runPipeline(
     extract = { status: "done", data: facts };
   }
 
-  const decisiveRawRequest = backstop(cleanText(text).text).some((hit) => DECISIVE_RAW_REQUESTS.has(hit.id));
+  const cleaned = cleanText(text).text;
+  const decisiveRawRequest = backstop(cleaned).some((hit) => DECISIVE_RAW_REQUESTS.has(hit.id)) || platformImitation(cleaned) !== null;
   if (facts && !facts.isJobMessage && !decisiveRawRequest) {
     const steps: StepResults = {
       extract,
@@ -329,7 +334,7 @@ export async function runPipeline(
 
   const finalFacts = steps.extract.status === "done" ? steps.extract.data : null;
   const scoreInput = buildScoreInput(input, text, finalFacts, steps);
-  const report = score({ ...scoreInput, answers: {} });
+  const report = score(scoreInput);
 
   // Step 5: explanation. Not awaited: the report shows first and the text fills in when it arrives
   // (falls back to pre-written sentences). Await `pendingExplanation` to get it.
@@ -386,7 +391,7 @@ function buildScoreInput(input: PipelineInput, text: string, facts: Facts | null
     resumeText: input.resumeText,
     source: input.source,
     stage: input.stage,
-    answers: {},
+    answers: input.answers ?? {},
     form: input.form,
   };
 }

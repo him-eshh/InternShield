@@ -1,0 +1,18 @@
+{
+  "note": "A mailed reimbursement check with nothing to send back.",
+  "text": "Hi Jordan, we mailed you a $120 check for your interview travel. It should arrive Friday. No action is needed.",
+  "expectedLevel": "low",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

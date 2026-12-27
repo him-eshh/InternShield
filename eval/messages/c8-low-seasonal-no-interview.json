@@ -1,0 +1,18 @@
+{
+  "note": "Hourly seasonal hiring with no interview.",
+  "text": "Our campus bookstore is hiring seasonal cashiers at $15 an hour for move-in week. No interview needed, just sign up for a shift at the front desk.",
+  "expectedLevel": "low",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

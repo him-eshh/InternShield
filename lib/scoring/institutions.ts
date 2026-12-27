@@ -89,3 +89,54 @@ const TIME_WORD =
 export function namesScheduledInterview(text: string): boolean {
   return /\binterview\b/i.test(text) && /\b(?:scheduled|booked|confirm\w*)\b/i.test(text) && TIME_WORD.test(text);
 }
+
+/** The message asks to get your date of birth or a voided check back by reply. A signed offer makes it paperwork. */
+const DETAILS_BY_REPLY =
+  /\b(?:reply|respond|text|email|send|share|provide)\b[^.!?\n]{0,60}?\b(?:date of birth|dob|voided (?:check|cheque))\b/gi;
+export function detailsByReply(text: string): string | null {
+  if (SIGNED_IN_TEXT.test(text)) return null;
+  const m = firstMatch(text, [DETAILS_BY_REPLY], true);
+  return m ? snippetAround(text, m.index, m.index + m.match.length) : null;
+}
+
+/** Big employers scammers name, with the domains they really write from. */
+const BRAND_DOMAINS: Record<string, string[]> = {
+  Amazon: ["amazon.com", "amazon.jobs", "aboutamazon.com", "amazon.co.uk", "amazon.ca", "amazon.in", "amazon.de", "aws.com"],
+  Google: ["google.com", "withgoogle.com"],
+  Microsoft: ["microsoft.com"],
+  Apple: ["apple.com"],
+  Meta: ["meta.com", "metacareers.com", "fb.com", "facebook.com"],
+  Netflix: ["netflix.com"],
+  Tesla: ["tesla.com"],
+  Walmart: ["walmart.com", "wal-mart.com"],
+};
+// The writer must call themselves the brand's hiring side; naming the brand is not a claim.
+const BRAND_CLAIM = new RegExp(
+  String.raw`\b(?:this is|i am|i['’]m|we are|we['’]re)\s+(?:(?:(?!partner|work)\w+\s+)?(?:from|with|at)\s+)?(?:the\s+)?(${Object.keys(BRAND_DOMAINS).join("|")})(?:['’]s)?\s+(?:(?:university|campus|global)\s+)?(?:recruiting|recruitment|hiring|talent|hr|human resources|careers)\b`,
+  "i",
+);
+export function claimedBrand(text: string): { brand: string; domains: string[]; quote: string } | null {
+  const m = BRAND_CLAIM.exec(text);
+  if (!m) return null;
+  const brand = Object.keys(BRAND_DOMAINS).find((b) => b.toLowerCase() === m[1].toLowerCase())!;
+  return { brand, domains: BRAND_DOMAINS[brand], quote: snippetAround(text, m.index, m.index + m[0].length) };
+}
+
+/** "Your interview is Tuesday at 2 pm. Reply YES to confirm": a booked time being confirmed, with no money in sight. */
+export function confirmsBookedTime(text: string): boolean {
+  return (
+    /\b(?:yes|y)\b["'”’]?\s+to\s+(?:confirm|keep|hold)\b/i.test(text) &&
+    /\b(?:interview|appointment|shift|orientation|session|meeting|call)\b/i.test(text) &&
+    TIME_WORD.test(text) &&
+    !/\$\s?\d/.test(text)
+  );
+}
+
+/** Hourly or seasonal on-site hiring, where skipping the interview is common. */
+export function isHourlyHiring(text: string): boolean {
+  // shortcut: no pay ceiling, since money asks and chat apps are flagged on their own; add one if inflated rates slip through.
+  return (
+    /\b(?:seasonal|hourly|per hour|an hour)\b|\/\s?(?:hr|hour)\b/i.test(text) &&
+    !/\b(?:remote(?:ly)?|from home|home[- ]based|online|weekly|(?:a|per) week)\b/i.test(text)
+  );
+}

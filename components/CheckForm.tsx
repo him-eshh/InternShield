@@ -1,13 +1,14 @@
 "use client";
 import ToolHero from "./ToolHero";
 import { CheckIllustration } from "./illustrations";
-import { Building2, ChevronRight, CircleCheck, CircleDollarSign, ClipboardPaste, Link2, MailCheck, ShieldCheck, Timer, X } from "lucide-react";
+import { Building2, CircleCheck, CircleDollarSign, ClipboardPaste, Link2, MailCheck, ShieldCheck, Timer, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { autofill } from "@/lib/autofill";
 import { EXAMPLES } from "@/lib/examples";
-import { MAX_MESSAGE_CHARS, type Source, type Stage } from "@/lib/types";
+import { QUESTIONS } from "@/lib/scoring/questions";
+import { MAX_MESSAGE_CHARS, type Answers, type Source, type Stage } from "@/lib/types";
 import ScreenshotUpload from "./tiers/ScreenshotUpload";
-import { btnPrimary, btnSecondary, linkClass, pillOff, pillOn } from "./ui";
+import { btnPrimary, btnSecondary, pillOff, pillOn } from "./ui";
 
 export interface CheckSubmit {
   text: string;
@@ -15,6 +16,7 @@ export interface CheckSubmit {
   source: Source | null;
   stage: Stage | null;
   exampleId: "scam" | "real" | null;
+  answers?: Answers;
 }
 
 const CHECKS = [
@@ -50,6 +52,35 @@ export function messageIssue(text: string): string | null {
   return null;
 }
 
+type FormQuestion = "who_first" | "asked_to_do";
+
+/** One tap on a form answer: tapping it again unsets it; "None yet" and "Not sure" stand alone. */
+export function pickAnswer(answers: Answers, id: FormQuestion, value: string): Answers {
+  const now = answers[id];
+  const multi = QUESTIONS[id].kind === "multi" && value !== "none" && value !== "unknown";
+  const list: string[] = Array.isArray(now) ? now : [];
+  const next = multi ? (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]) : now === value ? undefined : value;
+  const out: Record<string, unknown> = { ...answers };
+  if (next === undefined || next.length === 0) delete out[id];
+  else out[id] = next;
+  return out as Answers;
+}
+
+function Pills({ legend, options, isOn, onPick }: { legend: string; options: { value: string; label: string }[]; isOn: (v: string) => boolean; onPick: (v: string) => void }) {
+  return (
+    <fieldset>
+      <legend className="text-[15px] font-medium">{legend}</legend>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {options.map((o) => (
+          <button key={o.value} type="button" aria-pressed={isOn(o.value)} className={`${isOn(o.value) ? pillOn : pillOff} !min-h-11 ${isOn(o.value) ? "!text-tool-strong" : ""}`} onClick={() => onPick(o.value)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 function FilledTag({ label }: { label: string }) {
   return <span className="ml-2 rounded-full bg-accent/10 px-2 py-0.5 text-[12px] font-medium text-tool-strong">{label}</span>;
 }
@@ -66,8 +97,7 @@ export default function CheckForm({ initial, onSubmit }: { initial: CheckSubmit 
   const [fromShot, setFromShot] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const [clipboardError, setClipboardError] = useState<string | null>(null);
-  // Sender/Company stay hidden until autofill finds something or the user asks.
-  const [showFields, setShowFields] = useState(!!(initial?.form.sender || initial?.form.company));
+  const [answers, setAnswers] = useState<Answers>(initial?.answers ?? {});
   const areaRef = useRef<HTMLTextAreaElement>(null);
   // Fields the user typed in themselves: auto-fill never overwrites these.
   const [touched, setTouched] = useState<Record<Tracked | "source" | "stage", boolean>>({
@@ -99,7 +129,6 @@ export default function CheckForm({ initial, onSubmit }: { initial: CheckSubmit 
     if (!touched.source) setSource(g.source);
     if (!touched.stage) setStage(g.stage);
     setFilled(f);
-    if ((!touched.sender && g.sender) || (!touched.company && g.company)) setShowFields(true);
   }
 
   function submit() {
@@ -115,6 +144,7 @@ export default function CheckForm({ initial, onSubmit }: { initial: CheckSubmit 
       source,
       stage,
       exampleId: example,
+      answers,
     });
   }
 
@@ -129,14 +159,14 @@ export default function CheckForm({ initial, onSubmit }: { initial: CheckSubmit 
     setTrimmed(false);
     setFromShot(false);
     setHint(null);
-    setShowFields(true);
+    setAnswers({});
     areaRef.current?.focus();
   }
 
   function clearForm() {
     setText(""); setSender(""); setCompany(""); setSource(null); setStage(null);
     setExample(null); setTrimmed(false); setFromShot(false); setHint(null); setClipboardError(null);
-    setFilled({ sender: false, company: false }); setShowFields(false);
+    setFilled({ sender: false, company: false }); setAnswers({});
     setTouched({ sender: false, company: false, source: false, stage: false });
     areaRef.current?.focus();
   }
@@ -154,7 +184,6 @@ export default function CheckForm({ initial, onSubmit }: { initial: CheckSubmit 
 
   const inputCls = "mt-1.5 min-h-12 w-full rounded-[14px] border border-border bg-card px-4 text-[17px] placeholder:text-muted";
   const noSender = text.trim().length > 0 && !sender.trim();
-  const contextSet = (source ? 1 : 0) + (stage ? 1 : 0);
   const describedBy = hint ? "message-hint" : trimmed ? "message-trimmed" : undefined;
   const issue = messageIssue(text);
 
@@ -206,104 +235,84 @@ export default function CheckForm({ initial, onSubmit }: { initial: CheckSubmit 
           </p>
         )}
 
-        {showFields ? (
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="sender" className="flex items-center text-[15px] font-medium">
-                Sender&apos;s email or phone
-                {filled.sender && !touched.sender && <FilledTag label="from message" />}
-              </label>
-              <input
-                id="sender"
-                value={sender}
-                onChange={(e) => {
-                  setSender(e.target.value);
-                  setTouched((t) => ({ ...t, sender: true }));
-                  setFilled((f) => ({ ...f, sender: false }));
-                }}
-                placeholder="name@company.com"
-                aria-describedby={noSender ? "sender-hint" : undefined}
-                className={inputCls}
-              />
-              {noSender && (
-                <p id="sender-hint" className="mt-1.5 text-[14px] text-muted">
-                  No sender found.
-                </p>
-              )}
-            </div>
-            <div>
-              <label htmlFor="company" className="flex items-center text-[15px] font-medium">
-                Company
-                {filled.company && !touched.company && <FilledTag label="from message" />}
-              </label>
-              <input
-                id="company"
-                value={company}
-                onChange={(e) => {
-                  setCompany(e.target.value);
-                  setTouched((t) => ({ ...t, company: true }));
-                  setFilled((f) => ({ ...f, company: false }));
-                }}
-                placeholder="Company name"
-                className={inputCls}
-              />
-            </div>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="sender" className="flex items-center text-[15px] font-medium">
+              Sender&apos;s email or phone
+              {filled.sender && !touched.sender && <FilledTag label="from message" />}
+            </label>
+            <input
+              id="sender"
+              value={sender}
+              onChange={(e) => {
+                setSender(e.target.value);
+                setTouched((t) => ({ ...t, sender: true }));
+                setFilled((f) => ({ ...f, sender: false }));
+              }}
+              placeholder="name@company.com"
+              aria-describedby={noSender ? "sender-hint" : undefined}
+              className={inputCls}
+            />
+            {noSender && (
+              <p id="sender-hint" className="mt-1.5 text-[14px] text-muted">
+                No sender found.
+              </p>
+            )}
           </div>
-        ) : (
-          <button type="button" className={`${linkClass} !text-tool-strong mt-3 inline-flex min-h-11 items-center text-[15px]`} onClick={() => setShowFields(true)}>
-            Add sender and company
-          </button>
-        )}
+          <div>
+            <label htmlFor="company" className="flex items-center text-[15px] font-medium">
+              Company
+              {filled.company && !touched.company && <FilledTag label="from message" />}
+            </label>
+            <input
+              id="company"
+              value={company}
+              onChange={(e) => {
+                setCompany(e.target.value);
+                setTouched((t) => ({ ...t, company: true }));
+                setFilled((f) => ({ ...f, company: false }));
+              }}
+              placeholder="Company name"
+              className={inputCls}
+            />
+          </div>
+        </div>
 
-        <details className="group mt-4 rounded-[14px] border border-border bg-card px-4">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
-            <ChevronRight size={16} aria-hidden="true" className="text-muted transition-transform motion-reduce:transition-none group-open:rotate-90" />
-            <span>
-              More context <span className="font-normal text-muted">(optional)</span>
-            </span>
-            {contextSet > 0 && <FilledTag label={`${contextSet} set`} />}
-          </summary>
-          <div className="pb-5">
-            <fieldset>
-              <legend className="text-[15px] font-medium">Where did it come from?</legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {SOURCES.map((s) => (
-                  <button
-                    key={s.value}
-                    type="button"
-                    aria-pressed={source === s.value}
-                    className={`${source === s.value ? pillOn : pillOff} !min-h-11 ${source === s.value ? "!text-tool-strong" : ""}`}
-                    onClick={() => {
-                      setSource(source === s.value ? null : s.value);
-                      setTouched((t) => ({ ...t, source: true }));
-                    }}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className="mt-5">
-              <legend className="text-[15px] font-medium">Where are you with them?</legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {STAGES.map((s) => (
-                  <button
-                    key={s.value}
-                    type="button"
-                    aria-pressed={stage === s.value}
-                    className={`${stage === s.value ? pillOn : pillOff} !min-h-11 ${stage === s.value ? "!text-tool-strong" : ""}`}
-                    onClick={() => {
-                      setStage(stage === s.value ? null : s.value);
-                      setTouched((t) => ({ ...t, stage: true }));
-                    }}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-        </details>
+        <div className="mt-6 space-y-5 rounded-[14px] border border-border bg-card p-4">
+          <p className="text-[15px] font-medium">
+            More context <span className="font-normal text-muted">(optional)</span>
+          </p>
+          <Pills
+            legend="Where did it come from?"
+            options={SOURCES}
+            isOn={(v) => source === v}
+            onPick={(v) => {
+              setSource(source === v ? null : (v as Source));
+              setTouched((t) => ({ ...t, source: true }));
+            }}
+          />
+          <Pills
+            legend="Where are you with them?"
+            options={STAGES}
+            isOn={(v) => stage === v}
+            onPick={(v) => {
+              setStage(stage === v ? null : (v as Stage));
+              setTouched((t) => ({ ...t, stage: true }));
+            }}
+          />
+          {(["who_first", "asked_to_do"] as const).map((id) => (
+            <Pills
+              key={id}
+              legend={QUESTIONS[id].text}
+              options={QUESTIONS[id].options}
+              isOn={(v) => {
+                const a = answers[id];
+                return Array.isArray(a) ? (a as string[]).includes(v) : a === v;
+              }}
+              onPick={(v) => setAnswers((a) => pickAnswer(a, id, v))}
+            />
+          ))}
+        </div>
 
         <div className="mt-8 flex flex-col items-start gap-4">
           <button type="submit" className={`${btnPrimary} w-full sm:w-auto sm:min-w-56`} disabled={!!issue} aria-describedby={issue ? "submit-reason" : hint ? "message-hint" : undefined} title="Ctrl or Command + Enter">

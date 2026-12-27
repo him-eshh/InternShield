@@ -1,0 +1,19 @@
+{
+  "note": "Post-offer paperwork through the payroll portal.",
+  "text": "Hi Casey, thanks for signing your offer letter. Please upload a voided check and confirm your date of birth in the Workday portal before your start date.",
+  "expectedLevel": "low",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "stage": "signed",
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

@@ -25,8 +25,8 @@ interface BackstopHit {
   snippet: string; // the sentence around the match, <= 200 chars, real text from the message
 }
 
-/** A pattern, optionally with words that must also appear in the same sentence. */
-type Pattern = RegExp | { re: RegExp; needs: RegExp };
+/** A pattern, optionally with words that must (`needs`) or must not (`unless`) appear in the same sentence. */
+type Pattern = RegExp | { re: RegExp; needs?: RegExp; unless?: RegExp };
 
 const CRYPTO = String.raw`(?:usdt|tether|bitcoin|btc|ethereum|eth|crypto(?:currency)?|trc-?20|erc-?20)`;
 const YOU_PAY = String.raw`(?:you(?:['’]ll| will)?\s+(?:need to\s+|have to\s+|must\s+)?|must\s+|required to\s+|need to\s+|please\s+)`;
@@ -43,6 +43,10 @@ const NOT_EMPLOYER_SENDING = String.raw`(?<!\b(?:we|company|employer|payroll|hr)
 // Remote-access tools and ClickFix-style commands (research 01 > rule 3).
 const RMM = String.raw`(?:any\s?desk|team\s?viewer|screen\s?connect|connectwise|simple\s?help|atera|splashtop|rust\s?desk|ultra\s?viewer|logmein|ammyy|supremo|remote\s+(?:access|control|desktop|support)\s+(?:tool|software|app|application|client|program))`;
 const OFFICIAL_MEETING_HOST = String.raw`(?:[\w-]+\.)?(?:zoom\.us|zoom\.com|microsoft\.com|office\.com|webex\.com|meet\.google\.com|google\.com)`;
+
+/** "Pick a time within 48 hours" is ordinary scheduling, unless something is lost by waiting. */
+const PLAIN_SCHEDULING =
+  /^(?!.*\b(?:lose|forfeit|expir\w*|cancel\w*|clos\w*|withdr\w*|another|someone else)\b).*\b(?:pick|choose|select|book|schedule|reschedule|time slot|calendar|availability)\b/i;
 
 const PATTERNS: Record<BackstopId, Pattern[]> = {
   // A check is only critical when the applicant is told to deposit it and spend or send money onward.
@@ -85,6 +89,8 @@ const PATTERNS: Record<BackstopId, Pattern[]> = {
     /\bnpm\s+(?:install|i|run|start)\b/gi,
     /\byarn\s+(?:install|start|dev)\b/gi,
     /\bpip\s+install\b/gi,
+    /\b(?:pnpm|bun)\s+(?:install|i|run|start|dev|test)\b/gi,
+    /\b(?:uv\s+(?:sync|run|pip\s+install)|poetry\s+(?:install|run)|npm\s+test|docker[- ]compose\s+(?:up|build|run))\b/gi,
     /\bgit\s+clone\b/gi,
     /\bclone\s+(?:this|the|our|my)\s+(?:repo|repository|project|codebase)\b/gi,
     /\b(?:install|download|run|execute)\b[^.!?\n]{0,40}(?:\b(?:drivers?(?!['’])|script|npm package|browser extension|this file|the attached (?:file|project|zip)|zip file|the project locally)\b|\.(?:exe|dmg|msi|bat)\b)/gi,
@@ -155,11 +161,12 @@ const PATTERNS: Record<BackstopId, Pattern[]> = {
     /\b(?:skip|bypass)\s+(?:the\s+)?interview/gi,
   ],
   pressure: [
-    /\b(?:within|in|next)\s+(?:the\s+next\s+)?\d{1,2}\s*(?:hours?|hrs?)\b(?!\s+(?:(?:a|per|each|every)\s+(?:week|day|month|shift)|daily|weekly))/gi,
+    { re: /\b(?:within|in|next)\s+(?:the\s+next\s+)?\d{1,2}\s*(?:hours?|hrs?)\b(?!\s+(?:(?:a|per|each|every)\s+(?:week|day|month|shift)|daily|weekly))/gi, unless: PLAIN_SCHEDULING },
     /\b(?:act|respond|reply)\s+(?:now|fast|quickly|immediately|today)\b/gi,
     /\blimited\s+(?:spots?|slots?|positions?|openings?|time)\b/gi,
     /\b(?:offer|position|opportunity|slot)\s+(?:is\s+)?(?:only\s+)?(?:available|valid|open)\s+(?:for|until)\s+(?:the\s+next|today|tonight|\d)/gi,
-    /\burgent(?:ly)?\b(?!\s+care)/gi,
+    // "Urgent" needs something to rush: a reply or a hire, not any use of the word.
+    /\burgent(?:ly)?\s+(?:repl|respon|action|hir|need|requir|opening|vacanc|recruit)\w*|\b(?:reply|respond|act|apply|needed|hiring|confirm|send)\s+urgently\b/gi,
     /\bwill be (?:given|offered) to (?:another|someone else|the next)/gi,
     /\bfirst come,? first serve/gi,
   ],
@@ -226,13 +233,16 @@ function checkFlow(text: string): { index: number; match: string } | null {
   while ((check = checks.exec(text)) !== null) {
     const windowStart = Math.max(0, check.index - 80);
     const window = text.slice(windowStart, Math.min(text.length, check.index + 320));
-    const deposit = /\b(?:deposit|cash)\s+(?:(?:the|this|a|your|that|an)\s+)?(?:(?:cashier['’]?s|certified|company|business)\s+)?(?:check|cheque|it)\b/i.exec(window);
+    // Either they say to deposit it, or they say they mailed you one.
+    const told = /\b(?:deposit|cash)\s+(?:(?:the|this|a|your|that|an)\s+)?(?:(?:cashier['’]?s|certified|company|business)\s+)?(?:check|cheque|it)\b/i.exec(window);
+    const deposit = told ?? /\b(?:mail(?:ed|ing)?|sent|send(?:ing)?|courier(?:ed|ing)?|issu(?:ed|ing))\s+you\s+(?:a|an|the)\s+[^!?\n]{0,30}?\b(?:check|cheque)\b/i.exec(window);
     if (!deposit) continue;
     const depositAt = windowStart + deposit.index;
     const depositEnd = depositAt + deposit[0].length;
     if (negated(text, depositAt, depositEnd, false, false)) continue;
     const [sentenceStart] = sentenceBounds(text, depositAt, depositEnd);
-    if (/\b(?:we|the company|payroll)\s+(?:will\s+)?$/.test(text.slice(sentenceStart, depositAt).toLowerCase())) continue;
+    // "We will deposit the check" is the employer's action; "we mailed you a check" is the bait itself.
+    if (told && /\b(?:we|the company|payroll)\s+(?:will\s+)?$/.test(text.slice(sentenceStart, depositAt).toLowerCase())) continue;
 
     const onward = /\b(?:send|transfer|wire|forward|buy|purchase|pay)\b[^.!?\n]{0,90}\b(?:remaining|rest|balance|difference|money|funds|vendor|supplier|equipment|laptop|computer|supplies|gift\s*cards?|\$\s?\d)\b/i.exec(window.slice(deposit.index + deposit[0].length));
     if (!onward) continue;
@@ -256,6 +266,7 @@ export function firstMatch(
   for (const p of patterns) {
     const source = p instanceof RegExp ? p : p.re;
     const needs = p instanceof RegExp ? null : p.needs;
+    const unless = p instanceof RegExp ? null : p.unless;
     const re = new RegExp(source.source, source.flags.includes("g") ? source.flags : source.flags + "g");
     let m: RegExpExecArray | null;
     while ((m = re.exec(text)) !== null) {
@@ -265,9 +276,10 @@ export function firstMatch(
       }
       const end = m.index + m[0].length;
       if (negatable && negated(text, m.index, end, employerPays, strictProvider)) continue;
-      if (needs) {
+      if (needs || unless) {
         const [s, e] = sentenceBounds(text, m.index, end);
-        if (!needs.test(text.slice(s, e))) continue;
+        const sentence = text.slice(s, e).trim();
+        if ((needs && !needs.test(sentence)) || unless?.test(sentence)) continue;
       }
       return { index: m.index, match: m[0] };
     }

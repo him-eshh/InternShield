@@ -14,6 +14,25 @@ const SHORTENERS = new Set([
 const HIRING_WORDS = /(?:careers?|hr|hiring|apply|jobs?|recruit(?:ing|ment)?|onboard(?:ing)?|talent)/;
 const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 
+const PLATFORM_BRANDS = ["handshake", "linkedin", "indeed", "workday", "greenhouse", "ziprecruiter", "glassdoor"];
+const PLATFORM_REAL = new Set(["handshake.com", "linkedin.com", "indeed.com", "greenhouse.com", "ziprecruiter.com", "glassdoor.com"]);
+const ACCOUNT_WORDS = /verif|log-?in|sign-?in|secur|support|account|career|jobs?|apply|hiring|recruit|help|alert|\bhr\b/;
+
+/**
+ * A web address that borrows a hiring platform's name ("handshake-verify-login.net"). Bare hosts count too:
+ * these messages often skip "https://". shortcut: registrable label only, so "handshake.verify-login.net" is missed.
+ */
+export function platformImitation(text: string): { host: string; brand: string } | null {
+  for (const [host] of text.matchAll(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b/gi)) {
+    const domain = registrableDomain(host);
+    if (!domain || PLATFORM_REAL.has(domain) || isHiringPlatform(domain)) continue;
+    const label = parse(domain).domainWithoutSuffix ?? "";
+    const brand = PLATFORM_BRANDS.find((b) => label.includes(b) && ACCOUNT_WORDS.test(label.replace(b, "")));
+    if (brand) return { host, brand: brand.charAt(0).toUpperCase() + brand.slice(1) };
+  }
+  return null;
+}
+
 /** URLs in the message, trailing punctuation trimmed, first occurrence only. */
 export function findUrls(text: string): string[] {
   const seen = new Set<string>();

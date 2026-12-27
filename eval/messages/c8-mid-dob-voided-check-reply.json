@@ -1,0 +1,18 @@
+{
+  "note": "Date of birth and voided check by reply before an offer is released.",
+  "text": "Before we release your offer, reply with your date of birth and a voided check so payroll can set up direct deposit.",
+  "expectedLevel": "medium",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

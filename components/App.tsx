@@ -125,13 +125,15 @@ export default function App() {
       profile,
       resumeText: resume?.text ?? null,
       exampleId: s.exampleId,
+      answers: s.answers,
     };
     setRunInput(input);
     void execute(input, s);
   }
 
   function onRetry() {
-    if (runInput && outcome) void execute(runInput, last, outcome.steps);
+    // Answers given on the report since the run are kept too, so a retry doesn't ask them again.
+    if (runInput && outcome) void execute({ ...runInput, answers: lastCheck?.outcome.scoreInput.answers ?? runInput.answers }, last, outcome.steps);
   }
 
   // Move focus to the new screen's heading after each screen change (not on first load).

@@ -1,0 +1,18 @@
+{
+  "note": "Paid per task for rating hotels, coordinator on Telegram.",
+  "text": "Earn $40 per task rating hotels. We pay $8 to start, so message our coordinator on Telegram.",
+  "expectedLevel": "high",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}
