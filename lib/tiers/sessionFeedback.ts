@@ -171,7 +171,7 @@ export function localReview(c: Current): { feedback: AnswerFeedback; level: Answ
   const strength = lead?.ok ? lead.text : lead && c.code
     ? (type === "sql" ? "Your query was checked against the expected result." : `Your code ran and passed ${c.code.passed} of ${c.code.total} hidden tests.`)
     : good[0]?.text ?? "You gave an answer to work from.";
-  const improve = (lead && !lead.ok ? lead.fix : null) ?? rest[0]?.text ?? (type === "sql" ? "Try the next one without a hint." : "Try a harder question next.");
+  const improve = (lead && !lead.ok ? lead.fix : null) ?? rest[0]?.text ?? (type === "sql" ? "Try the next one without the worked example." : "Try a harder question next.");
   const ratio = c.code && c.code.total > 0 ? c.code.passed / c.code.total : null;
   const level: AnswerLevel = ratio !== null ? (ratio >= 1 ? "strong" : ratio < 0.5 ? "weak" : "ok") : bad.length === 0 ? "strong" : bad.length >= 2 ? "weak" : "ok";
   return { feedback: { index: 0, strength, improve, quote: null, star: null }, level };

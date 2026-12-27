@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { getProblem, gradeOutputs, PROBLEMS, sameValue } from "@/lib/tiers/problems";
+import { DEBUG_PROBLEMS } from "@/lib/tiers/debugging";
+import { SQL_PROBLEMS } from "@/lib/tiers/sql";
+import { bankTopics, loadBank } from "@/lib/tiers/bank";
 import type { CaseOutput, CodeTest } from "@/lib/tiers/types";
+import { PATTERN_RIGHT, PATTERN_WRONG } from "./patternSolutions";
 
 // Reference solutions live here, not in the app, so the user never gets them.
 const RIGHT: Record<string, string> = {
@@ -30,6 +34,8 @@ const RIGHT: Record<string, string> = {
   }`,
 };
 
+Object.assign(RIGHT, PATTERN_RIGHT);
+
 // Plausible beginner mistakes: each must fail at least one case.
 const WRONG: Record<string, string> = {
   count_vowels: `function count_vowels(s) { return (s.match(/[aeiou]/g) || []).length; }`,
@@ -50,6 +56,8 @@ const WRONG: Record<string, string> = {
   }`,
 };
 
+Object.assign(WRONG, PATTERN_WRONG);
+
 function run(code: string, name: string, cases: CodeTest[]): CaseOutput[] {
   const fn = new Function(`${code}\nreturn ${name};`)() as (...a: unknown[]) => unknown;
   return cases.map((c) => {
@@ -62,10 +70,25 @@ function run(code: string, name: string, cases: CodeTest[]): CaseOutput[] {
 }
 
 describe("PROBLEMS", () => {
-  it("has 5 problems with unique ids and function names", () => {
-    expect(PROBLEMS).toHaveLength(5);
-    expect(new Set(PROBLEMS.map((p) => p.id)).size).toBe(5);
-    expect(new Set(PROBLEMS.map((p) => p.functionName)).size).toBe(5);
+  it("has 20 problems with unique ids, titles and function names", () => {
+    expect(PROBLEMS).toHaveLength(20);
+    expect(new Set(PROBLEMS.map((p) => p.id)).size).toBe(20);
+    expect(new Set(PROBLEMS.map((p) => p.title)).size).toBe(20);
+    expect(new Set(PROBLEMS.map((p) => p.functionName)).size).toBe(20);
+  });
+
+  it.each(["hash table", "two pointers", "sliding window", "stack", "binary search"])("%s has a warm-up, an easy and a medium, in that order", (topic) => {
+    const added = PROBLEMS.slice(5).filter((p) => p.topics.includes(topic));
+    expect(added.map((p) => p.difficulty)).toEqual(["warmup", "easy", "medium"]);
+  });
+
+  it("every runnable coding, SQL and debugging problem has a difficulty and bank topic names", async () => {
+    const tags = new Set(bankTopics(await loadBank()));
+    for (const p of [...PROBLEMS, ...DEBUG_PROBLEMS, ...SQL_PROBLEMS]) {
+      expect(["warmup", "easy", "medium", "hard"], p.id).toContain(p.difficulty);
+      expect(p.topics.length, p.id).toBeGreaterThan(0);
+      for (const t of p.topics) expect(tags.has(t), `${p.id}: ${t}`).toBe(true);
+    }
   });
 
   it.each(PROBLEMS.map((p) => [p.id, p] as const))("%s is well formed", (_id, p) => {

@@ -53,6 +53,8 @@ export const DEBUG_PROBLEMS: CodingProblem[] = [
   {
     id: "debug-average",
     title: "Average grade",
+    difficulty: "easy",
+    topics: ["array", "math"],
     prompt:
       "average_grade(grades) should return the average of the finished grades. In-progress grades are null (None in Python) and don't count. No finished grades returns 0. Some tests fail: find and fix the bug.",
     functionName: "average_grade",
@@ -85,6 +87,8 @@ export const DEBUG_PROBLEMS: CodingProblem[] = [
   {
     id: "debug-range",
     title: "Count in range",
+    difficulty: "warmup",
+    topics: ["array", "counting"],
     prompt:
       "count_in_range(nums, lo, hi) should count the numbers between lo and hi, including both ends. Some tests fail: find and fix the bug.",
     functionName: "count_in_range",
@@ -115,6 +119,8 @@ export const DEBUG_PROBLEMS: CodingProblem[] = [
   {
     id: "debug-topk",
     title: "Top scores",
+    difficulty: "easy",
+    topics: ["array", "sorting"],
     prompt:
       "top_k(nums, k) should return the k largest numbers, largest first, without changing nums. Some tests fail: find and fix the bug.",
     functionName: "top_k",
@@ -142,6 +148,8 @@ export const DEBUG_PROBLEMS: CodingProblem[] = [
   {
     id: "debug-palindrome",
     title: "Palindrome check",
+    difficulty: "warmup",
+    topics: ["string", "two pointers"],
     prompt:
       "is_palindrome(s) should say whether s reads the same both ways, ignoring case, spaces and punctuation. Some tests fail: find and fix the bug.",
     functionName: "is_palindrome",
@@ -178,6 +186,8 @@ def is_palindrome(s):
   {
     id: "debug-chunk",
     title: "Split into chunks",
+    difficulty: "easy",
+    topics: ["array", "simulation"],
     prompt:
       "chunk(items, size) should split items into lists of size items each; the last list may be shorter. Some tests fail: find and fix the bug.",
     functionName: "chunk",

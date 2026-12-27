@@ -75,11 +75,21 @@ describe("coding and SQL panels", () => {
     const actions = out.slice(out.indexOf('aria-label="Actions"'), out.indexOf("hidden tests passed"));
     expect(actions).toContain("Run examples");
     expect(actions).toContain("Resubmit");
-    expect(actions).toContain('aria-label="Ask for a hint"');
+    expect(actions).toContain("Hint 1 of 3");
     expect(actions).toContain('aria-label="Skip question"');
     const finish = out.slice(out.indexOf("Finish and get feedback") - 520, out.indexOf("Finish and get feedback"));
     expect(finish).toContain("bg-accent");
     expect(out).not.toContain("Submit your code first");
+  });
+
+  it("numbers the hint button and disables it after step 3, keeping earlier hints", () => {
+    const at = (hints: string[]) => html(<CodingRound session={{ ...sessionFor("coding", "count-vowels", null), hints }} onUpdate={noop} ask={async () => null} busy={false} />);
+    const button = (out: string, label: string) => out.match(new RegExp(`<button[^>]*>(?:(?!</button>).)*${label}`))![0];
+    expect(button(at(["first"]), "Hint 2 of 3")).not.toContain('disabled=""');
+    const done = at(["first", "second", "third"]);
+    expect(button(done, "Hint 3 of 3")).toContain('disabled=""');
+    expect(done).toContain("first");
+    expect(done).toContain("Hint 3, a worked example, counts in your scorecard");
   });
 
   it("keeps Finish secondary and explains the lock before any Submit", () => {
