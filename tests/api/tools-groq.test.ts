@@ -37,7 +37,7 @@ describe("model ids from env", () => {
     vi.stubEnv("INTERVIEW_MODEL", MODEL_120B);
     vi.stubEnv("REWRITE_MODEL", "qwen/rewriter");
     expect(modelOrder("interviewFeedback")).toEqual([MODEL_120B, MODEL_20B]);
-    expect(modelOrder("rewrite")[0]).toBe("qwen/rewriter");
+    expect(modelOrder("resumeEdits")).toContain("qwen/rewriter");
     h.create.mockReturnValue(groqOk("text"));
     await callGroq("transcribe", ask);
     expect(models()).toEqual(["qwen/next-vl"]);

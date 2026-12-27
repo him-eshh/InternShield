@@ -13,54 +13,12 @@ export interface PostingContext {
 
 export const MAX_JOB_CHARS = 2000;
 export const MAX_REWRITE_CHARS = 600; // one bullet/section line
-export const MAX_INSTRUCTION_CHARS = 200;
 
-/** POST /api/rewrite. Only the selected text goes to the AI, never the whole resume. */
-export interface RewriteRequest {
-  text: string;
-  instruction: string;
-  posting: PostingContext;
-  /** How to tailor. Fixed choices only; the server turns them into its own wording. Missing = DEFAULT_TAILOR. */
-  options?: TailorOptions;
-  /** 3 = three options in one strict-JSON call plus heldBack. Missing = one plain rewrite. */
-  count?: 1 | 3;
-  /** Terms the user confirmed ("I have this"), at most MAX_FACTS of MAX_FACT_CHARS each. */
-  facts?: string[];
-}
 export const MAX_FACTS = 12;
 export const MAX_FACT_CHARS = 60;
 
-// ---------- Tailoring options (fixed choices, never free text) ----------
-export const EMPHASES = ["skills", "impact", "leadership", "technical"] as const;
-export type Emphasis = (typeof EMPHASES)[number];
-export const TONES = ["concise", "confident", "formal"] as const;
-export type Tone = (typeof TONES)[number];
-export const STRENGTHS = ["light", "strong"] as const;
-export type Strength = (typeof STRENGTHS)[number];
-
-export interface TailorOptions {
-  /** What to bring forward. Empty = whatever fits the posting. */
-  emphasis: Emphasis[];
-  tone: Tone;
-  /** "light" changes a few words; "strong" may restructure the sentence. */
-  strength: Strength;
-  /** Keep about the same length as the original line. */
-  keepLength: boolean;
-  // Optional ( missing = not sent, the server adds no line)
-  level?: TargetLevel;
-  region?: Region;
-  /** Prefer the posting's word for a concept the line already covers. */
-  postingWords?: boolean;
-  noBuzzwords?: boolean;
-}
 export const TARGET_LEVELS = ["internship", "newgrad", "changer", "experienced"] as const;
 export type TargetLevel = (typeof TARGET_LEVELS)[number];
-export const REGIONS = ["us", "uk", "canada", "europe", "other"] as const;
-export type Region = (typeof REGIONS)[number];
-
-export const DEFAULT_TAILOR: TailorOptions = { emphasis: [], tone: "confident", strength: "light", keepLength: true };
-/** options: up to 3 alternative rewrites; heldBack: posting terms the model left out because the line doesn't support them. */
-export type RewriteResponse = ApiResponse<{ text: string; options?: string[]; heldBack?: string[] }>;
 
 // ---------- keyword gap (job posting terms vs resume) ----------
 export interface GapTerm {

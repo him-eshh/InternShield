@@ -35,6 +35,11 @@ describe("autofill", () => {
     expect(g.stage).toBe("interviewing");
   });
 
+  it("reads the company from an introduction, not a city or a day", () => {
+    expect(autofill("Hi, this is Dana from Brightline Data Solutions. Are you free?").company).toBe("Brightline Data Solutions");
+    expect(autofill("Hello from Texas! We have a role for you from Monday.").company).toBeNull();
+  });
+
   it("returns nothing for empty text", () => {
     expect(autofill("  ")).toEqual({ sender: null, company: null, source: null, stage: null });
   });

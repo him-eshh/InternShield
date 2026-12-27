@@ -34,6 +34,23 @@ describe("v3 rewrite route enforces edits guard", () => {
     expect(h.call.mock.calls[0][1].user).not.toContain('"next"');
     expect(h.call.mock.calls[0][1].schema).toBeDefined();
   });
+  it("rejects a foreign origin, an oversized body and anything but bullet edits before calling the model", async () => {
+    const foreign = new Request("http://localhost:3100/api/rewrite", { method: "POST", headers: { origin: "https://evil.example", "content-type": "application/json" }, body: JSON.stringify(body) });
+    expect((await POST(foreign)).status).toBe(403);
+    expect((await call({ ...body, resume: "a".repeat(17_000) })).status).toBe(413);
+    expect((await call({ text: "Built a website", instruction: "Shorten it" })).status).toBe(400);
+    expect(h.call).not.toHaveBeenCalled();
+  });
+  it("stops at REWRITE_DAILY_CAP with the daily message", async () => {
+    vi.stubEnv("REWRITE_DAILY_CAP", "1");
+    h.call.mockResolvedValue({ ok: true, data: JSON.stringify({ edits: [] }) });
+    expect((await call()).status).toBe(200);
+    const res = await call();
+    expect(res.status).toBe(429);
+    expect((await res.json()).message).toMatch(/resting for today/);
+    expect(h.call).toHaveBeenCalledTimes(1);
+    vi.unstubAllEnvs();
+  });
   it("drops an entire unsafe result rather than exposing it to the browser", async () => {
     h.call.mockResolvedValue({ ok: true, data: JSON.stringify({ edits: [{ lineId, proposed: "Spearheaded a robust website at Microsoft in 2026." }] }) });
     expect((await (await call()).json()).data.edits).toEqual([]);

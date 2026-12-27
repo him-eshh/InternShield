@@ -105,6 +105,8 @@ function guessCompany(text: string, sender: string | null): string | null {
   }
   // Body: "at/with/join/for X", and "the X team" with the department words stripped.
   for (const m of text.matchAll(new RegExp(`\\b(at|join|with) (${NAME})`, "g"))) offer(m[2], m[1] === "with" ? 0.5 : 1);
+  // Introduction: "this is Dana from Brightline Data Solutions".
+  for (const m of text.matchAll(new RegExp(`\\b(?:[Tt]his is|I am|I['’]m|[Mm]y name is) ${NAME} (?:from|with|at) (${NAME})`, "g"))) offer(m[1], 2);
   for (const m of text.matchAll(new RegExp(`(${NAME}) (?:[A-Za-z]+ )?[Tt]eam\\b`, "g"))) offer(m[1], 1);
 
   const label = domainLabel(sender);
