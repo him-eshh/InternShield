@@ -33,10 +33,11 @@ for (const variant of runs) {
       }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-preview-ready"] });
     });
     if (capture("empty")) await shot(page, `resume-empty-${tag(variant)}`);
+    await page.getByRole("button", { name: "Upload file", exact: true }).click();
     await page.getByLabel("Upload resume").setInputFiles("tests/fixtures/resume/one-page.pdf");
-    await page.getByLabel("Company (optional)").fill("Northwind");
-    await page.getByLabel("Role (optional)").fill("Data Intern");
-    await page.getByLabel("Job posting", { exact: true }).fill("Required: Python, SQL, Excel. Preferred: Tableau.");
+    await page.getByLabel(/^Company/).fill("Northwind");
+    await page.getByLabel(/^Role/).fill("Data Intern");
+    await page.getByLabel(/^Job posting/).fill("Required: Python, SQL, Excel. Preferred: Tableau.");
     await page.route("**/api/intel", async (route) => {
       await delay(2200);
       await route.fulfill(done({ company: "Northwind", resume: { emphasis: ["Explain how you checked your data."] }, sources: [{ label: "Engineering notes", url: "https://northwind.example/engineering" }] }));

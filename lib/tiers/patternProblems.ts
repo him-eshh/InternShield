@@ -383,7 +383,7 @@ export const PATTERN_PROBLEMS: CodingProblem[] = [
     title: "Shortest help session",
     difficulty: "medium",
     topics: ["binary search","math"],
-    prompt: "Tutors help students one at a time, all at once. paces[i] is how many minutes tutor i needs per student. Write shortest_help_session(paces, students) that returns the fewest whole minutes in which the tutors can together finish that many students. There is at least one tutor. Don't try every minute one by one.",
+    prompt: "Several tutors work side by side, each helping one student at a time. paces[i] is how many minutes tutor i needs per student. Write shortest_help_session(paces, students) that returns the fewest whole minutes in which the tutors can together finish that many students. There is at least one tutor. Don't try every minute one by one.",
     hints: [
       "If a session length is long enough, every longer one is too. Search over the length.",
       "For a guessed length, each tutor finishes length divided by pace, rounded down. Halve the range between 0 and the fastest tutor doing everyone alone.",

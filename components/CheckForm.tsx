@@ -85,6 +85,17 @@ function FilledTag({ label }: { label: string }) {
   return <span className="ml-2 rounded-full bg-accent/10 px-2 py-0.5 text-[12px] font-medium text-tool-strong">{label}</span>;
 }
 
+/** A different message was pasted over the old one, not an edit or a first paste. */
+export function isNewMessage(prev: string, next: string): boolean {
+  if (!prev.trim()) return false;
+  const short = Math.min(prev.length, next.length);
+  let same = 0;
+  while (same < short && prev[same] === next[same]) same++;
+  let tail = 0;
+  while (tail < short - same && prev[prev.length - 1 - tail] === next[next.length - 1 - tail]) tail++;
+  return same + tail < prev.length / 2 && same + tail < next.length / 2 || !next.trim();
+}
+
 export default function CheckForm({ initial, onSubmit }: { initial: CheckSubmit | null; onSubmit: (s: CheckSubmit) => void }) {
   const [text, setText] = useState(initial?.text ?? "");
   const [sender, setSender] = useState(initial?.form.sender ?? "");
@@ -116,6 +127,7 @@ export default function CheckForm({ initial, onSubmit }: { initial: CheckSubmit 
     setExample(null);
     setHint(null);
     setClipboardError(null);
+    if (isNewMessage(text, next)) setAnswers({});
     const g = autofill(next);
     const f = { ...filled };
     if (!touched.sender) {

@@ -112,14 +112,14 @@ const NOUNS = new Set((
   "certifications certification certificates summary objective profile publications volunteering volunteer involvement " +
   "coursework interests languages extracurriculars extracurricular achievements accomplishments employment internships " +
   "research affiliations memberships organizations competencies tools technologies frameworks abilities strengths " +
-  "expertise training courses history service hobbies work references presentations patents licenses proficiencies"
+  "expertise background highlights qualifications training courses history service hobbies work references presentations patents licenses proficiencies"
 ).split(" "));
 // Words allowed in front of a noun in mixed case. "Assistant", "Manager" or "Spring" are deliberately absent.
 const QUALIFIERS = new Set((
   "work professional relevant research leadership teaching internship industry academic personal technical selected key " +
   "core additional other related side course class team campus community volunteer extracurricular career software " +
   "engineering design capstone featured notable computer programming clinical military independent open source recent " +
-  "previous employment"
+  "previous employment areas of"
 ).split(" "));
 // ALL-CAPS lines may carry any qualifier ("DATA SCIENCE PROJECTS") but only before these, which rarely end a company name.
 const CAPS_NOUNS = new Set(
@@ -131,8 +131,9 @@ export function isHeadingText(line: string): boolean {
   const t = line.trim().replace(/[\s:]+$/, "");
   // A wrapped body row ("research experience") starts lowercase; a heading does not.
   if (!/^[A-Z]/.test(t) || t.length > 50 || t.split(/\s+/).length > 6) return false;
+  if (/^about(?: me)?$/i.test(t)) return true;
   const caps = t === t.toUpperCase();
-  const parts = t.toLowerCase().split(/\s*(?:&|\/|,|\band\b)\s*/).map((p) => p.split(/\s+/).filter(Boolean));
+  const parts = t.toLowerCase().replace(/extra-curricular/g, "extracurricular").split(/\s*(?:&|\/|,|\band\b)\s*/).map((p) => p.split(/\s+/).filter(Boolean));
   return parts.every((words, i) => {
     const last = words[words.length - 1];
     if (!last) return false;

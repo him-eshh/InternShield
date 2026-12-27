@@ -20,7 +20,7 @@ try {
   await qq.getByRole("button", { name: "Deposit a check", exact: true }).click();
   await qq.getByRole("button", { name: "Update the check", exact: true }).click();
   await qq.locator("[data-impact]").waitFor();
-  assert.match(await expandedImpactText(qq), /What you added[\s\S]*What changed[\s\S]*Score \d+ → \d+, (still|now) /i);
+  assert.match(await expandedImpactText(qq), /Added[\s\S]*\d+ → \d+\s+(still|now) [\s\S]*Why it moved/i);
   assert.match(await qq.innerText(), /Change/);
   await page.getByRole("heading", { name: "Strong signs of a scam", exact: true }).waitFor();
   assert.equal(await page.getByRole("button", { name: /Tailor my resume|Practice an interview/ }).count(), 0);
@@ -30,7 +30,7 @@ try {
   await qq.locator("[data-impact]").filter({ hasText: "None yet" }).waitFor();
   await qq.getByRole("button", { name: /None yet.*Change/ }).click();
   await qq.getByRole("button", { name: "None yet", exact: true }).click();
-  assert.match(await expandedImpactText(qq), /None yet[\s\S]*Score (\d+) → \1, still /);
+  assert.match(await expandedImpactText(qq), /None yet[\s\S]*?(\d+)(?: → \1)?\s+still /);
   await page.getByRole("button", { name: /Edit company name/ }).click();
   assert.equal(await page.locator('article :is(button,a)[class*="bg-accent text-accent-contrast"]').count(), 1);
   await page.getByLabel("Company", { exact: true }).fill("Northbeam Analytics");

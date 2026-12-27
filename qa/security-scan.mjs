@@ -53,6 +53,15 @@ for (const line of git("log", "-p", "--cc", "--no-color", "--no-ext-diff", "--fo
   } else if (line.startsWith("+")) check(`history ${commit.slice(0, 7)} ${file}`, line.slice(1), published.has(commit));
 }
 
+// Binary files have no "+++" line in the patch, so check names (and commit messages) on their own.
+for (const line of git("log", "-m", "--name-only", "--format=commit %H%n%B", "HEAD").split("\n")) {
+  if (/^commit [0-9a-f]{40}$/.test(line)) commit = line.slice(7);
+  else {
+    if (PRIVATE_FILES.test(line)) found.add(`Private file in history | ${commit} ${line}`);
+    check(`commit message or file name ${commit.slice(0, 7)}`, line, published.has(commit));
+  }
+}
+
 for (const hit of known) console.log(`Already public: ${hit}`);
 for (const hit of found) console.log(hit);
 console.log(found.size ? `\nFAILED: ${found.size} finding(s). Do not push.` : `PASSED: ${files.length} tracked files and the full history. Images need a look by eye.`);

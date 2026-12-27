@@ -91,11 +91,14 @@ export function namesScheduledInterview(text: string): boolean {
 }
 
 /** The message asks to get your date of birth or a voided check back by reply. A signed offer makes it paperwork. */
-const DETAILS_BY_REPLY =
-  /\b(?:reply|respond|text|email|send|share|provide)\b[^.!?\n]{0,60}?\b(?:date of birth|dob|voided (?:check|cheque))\b/gi;
+const DETAILS_BY_REPLY = [
+  /\b(?:reply|respond|text|email|send)\b[^.!?\n]{0,60}?\b(?:date of birth|dob|voided (?:check|cheque))\b/i,
+  // Typing it into a vendor's form is how real onboarding asks.
+  { re: /\b(?:share|provide)\b[^.!?\n]{0,60}?\b(?:date of birth|dob|voided (?:check|cheque))\b/i, unless: /\b(?:link|portal|vendor|secure(?:ly)?)\b/i },
+];
 export function detailsByReply(text: string): string | null {
   if (SIGNED_IN_TEXT.test(text)) return null;
-  const m = firstMatch(text, [DETAILS_BY_REPLY], true);
+  const m = firstMatch(text, DETAILS_BY_REPLY, true);
   return m ? snippetAround(text, m.index, m.index + m.match.length) : null;
 }
 

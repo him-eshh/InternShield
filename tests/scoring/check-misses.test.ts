@@ -130,3 +130,19 @@ describe("platform imitation", () => {
     expect(ids(text, { steps: { company: company("greenhouse-careers.org") } })).not.toContain("link_lookalike");
   });
 });
+
+describe("ordinary messages the new rules must leave alone", () => {
+  it.each([
+    "We sent you a background check authorization. Please sign it and send the remaining documents by Friday.",
+    "We sent you a link to check your application status. Please send the rest of your transcripts.",
+    "We mailed you a check for your interview travel. We will also send your laptop next week.",
+    "We mailed you a signed check for your stipend. Please send the remaining paperwork.",
+  ])("is not a fake check: %s", (t) => expect(ids(t)).not.toContain("deposit_check"));
+  it("does not hold the applicant's own address against a real brand", () => {
+    expect(ids("To: ana@gmail.com\nThis is Lee from Amazon recruiting. Are you free Tuesday?")).not.toContain("brand_impersonation");
+    expect(ids("This is Lee from Amazon recruiting. We have your email as ana@gmail.com. Is that right?")).not.toContain("brand_impersonation");
+  });
+  it("allows a date of birth given through a vendor link", () => {
+    expect(ids("You will receive a link from our background check vendor, where you can securely provide your date of birth.")).not.toContain("details_by_reply");
+  });
+});

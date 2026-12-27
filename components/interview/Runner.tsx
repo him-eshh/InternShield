@@ -4,7 +4,7 @@ import * as m from "motion/react-m";
 import { useMotion } from "../motion/useMotion";
 import { ArrowRight, Lightbulb, SkipForward, X, ExternalLink } from "lucide-react";
 import { addHint, advance, answerFollowUp, applyLocalReview, applyReview, awaiting, buildReviewRequest, canCallModel, endEarly, finishRunnable, progress, skip, submitAnswer, syncInner, type PracticeState } from "@/lib/tiers/session";
-import { HINT_NOTE, localHint, MAX_HINTS, nextHintLevel } from "@/lib/tiers/sessionHints";
+import { fallbackHint, HINT_NOTE, localHint, MAX_HINTS, nextHintLevel } from "@/lib/tiers/sessionHints";
 import { stopRunners } from "@/lib/tiers/runner";
 import { askInterview } from "@/lib/tiers/client";
 import { CODE_ROUNDS, MAX_ANSWER_CHARS, roundLabel, type BankQuestion, type InterviewSession, type RoundPanelProps } from "@/lib/tiers/types";
@@ -56,9 +56,13 @@ export default function Runner({ state, bank, onChange }: { state: PracticeState
     setBusy(true); setMessage("");
     try {
       const r = await askInterview(req);
-      if (r.status !== "done" || !r.data.text) { update({ ...s, calls: s.calls + 1 }); setMessage(r.status === "failed" ? r.message ?? "Hint unavailable." : "Hint unavailable."); return null; }
-      const next = addHint(s, r.data.text, clock());
-      const nextInner = inner ? { ...inner, hints: [...inner.hints, r.data.text] } : null;
+      const level = nextHintLevel(q.hints.length);
+      const fromAi = r.status === "done" ? r.data.text : null;
+      // Hint 3 costs score, so a general tip must not stand in for it; hints 1 and 2 are free.
+      if (!fromAi && level === MAX_HINTS) { update({ ...s, calls: s.calls + 1 }); setMessage("Couldn't get the worked example right now. Your score isn't affected. Try again in a minute."); return null; }
+      const text = fromAi || fallbackHint(q.item.round === "sql" ? "sql" : "code", level);
+      const next = addHint(s, text, clock());
+      const nextInner = inner ? { ...inner, hints: [...inner.hints, text] } : null;
       update(nextInner ? syncInner(next, nextInner, clock()) : next);
       return nextInner;
     } finally { setBusy(false); }

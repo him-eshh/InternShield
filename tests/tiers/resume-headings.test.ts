@@ -6,7 +6,7 @@ import { parseTextResume, docLines, sectionOf } from "@/lib/tiers/resumeModel";
 const HEADINGS = [
   "EDUCATION", "Work Experience", "Skills:", "SKILLS & TOOLS", "Skills and Tools",
   "Relevant Projects", "Academic Projects", "Personal Projects", "Technical Projects",
-  "Volunteer Work", "REFERENCES", "Licenses & Certifications",
+  "Volunteer Work", "REFERENCES", "ABOUT ME", "AREAS OF EXPERTISE", "PROFESSIONAL BACKGROUND", "CAREER HIGHLIGHTS", "Extra-Curricular Activities", "Qualifications", "Licenses & Certifications",
   "Teaching Experience", "Internship Experience", "INTERNSHIP EXPERIENCE",
   "Leadership & Activities", "LEADERSHIP AND ACTIVITIES", "Campus Involvement",
   "Education & Certifications", "Work and Research Experience", "Skills, Activities & Interests",

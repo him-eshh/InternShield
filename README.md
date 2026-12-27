@@ -12,9 +12,9 @@ More screenshots (mocked external responses): [Check report](devpost/screenshots
 ## Features
 
 - **Home:** start from any tool, and pick up where you left off (last check, resume, or practice session).
-- **Check:** paste a message or upload a screenshot and get a risk report (low / medium / high). Answer quick follow-up questions or add information to see what changed. Company, posting, and sender checks show unavailable results explicitly.
-- **Tailor:** upload a PDF or DOCX or paste resume text, add a job posting (or just a company or role), then review guarded line edits against your original facts; accept, reject, preview, and download.
-- **Practice:** choose rounds and question count, then work through coding, SQL, behavioral, and discussion questions. Runnable questions execute in browser workers and get test-based ratings; discussion answers get coaching without a quality grade.
+- **Check:** paste a message or upload a screenshot add what you know (who wrote, whether you applied first, what they asked you to do), and get a risk report (low / medium / high). Answer any questions left open or add information to see what changed. Company, posting, and sender checks show unavailable results explicitly.
+- **Tailor:** upload a PDF or DOCX or paste resume text, add a job posting (or just a company or role), then review small wording edits, each checked against your original facts (it may suggest none); accept, reject, preview, and download.
+- **Practice:** choose rounds and question count, then work through coding, SQL, behavioral, and discussion questions. Runnable questions, including 15 original problems across five interview patterns, execute in browser workers and get test-based ratings. Hints come in three steps, and only the last one, a worked example, lowers the score; discussion answers get coaching without a quality grade.
 - **Tracker:** save applications across Saved, Applied, Interviewing, and Interviewed, move cards by menu or drag and drop, and open Tailor or Practice from any card.
 - **Profile:** local preferences, including a Motion setting (System / On / Reduced) and "Clear my data".
 
@@ -54,13 +54,13 @@ The app is configured for free-tier services. Per visitor, Check allows 3 extrac
 ## Test-set results
 
 <!-- eval:start -->
-88/88 made-up messages land in their expected level; false positives on low: 0/35 (0%). `*` marks a critical flag.
+104/104 made-up messages land in their expected level; false positives on low: 0/46 (0%). `*` marks a critical flag.
 
 | expected \ got | low | medium | high |
 |---|---|---|---|
-| low | 35 | 0 | 0 |
-| medium | 0 | 10 | 0 |
-| high | 0 | 0 | 43 |
+| low | 46 | 0 | 0 |
+| medium | 0 | 13 | 0 |
+| high | 0 | 0 | 45 |
 
 Held-out set (27 cases written without seeing the rules, not gating): 25/27; false positives on low: 0/9 (0%).
 
@@ -119,6 +119,22 @@ Held-out set (27 cases written without seeing the rules, not gating): 25/27; fal
 | c7-unicode-spaced-telegram-task | high | high | 85 | crypto_or_task_deposit*, surprise_text, off_platform |
 | c7-unicode-zerowidth-gift-cards | high | high | 85 | gift_cards*, hidden_characters |
 | c7-wrong-way-payment-processor | high | high | 85 | money_wrong_way*, free_email, no_interview |
+| c8-low-48-hours-scheduling | low | low | 0 | - |
+| c8-low-agency-mentions-brand | low | low | 0 | - |
+| c8-low-amazon-real-domain | low | low | 0 | - |
+| c8-low-handshake-real-host | low | low | 0 | - |
+| c8-low-mailed-reimbursement-check | low | low | 0 | - |
+| c8-low-per-task-study | low | low | 0 | - |
+| c8-low-reply-yes-confirm | low | low | 0 | - |
+| c8-low-seasonal-no-interview | low | low | 0 | - |
+| c8-low-takehome-pnpm-no-context | low | low | 15 | untrusted_code |
+| c8-low-urgent-deadline | low | low | 0 | - |
+| c8-low-voided-check-portal-signed | low | low | 0 | - |
+| c8-mailed-check-send-back | high | high | 85 | deposit_check* |
+| c8-mid-brand-claim-other-domain | medium | medium | 30 | brand_impersonation |
+| c8-mid-dob-voided-check-reply | medium | medium | 45 | details_by_reply, paperwork_too_early |
+| c8-mid-fake-handshake-host | medium | medium | 40 | link_lookalike, pressure |
+| c8-mid-per-task-telegram | high | high | 60 | field_pattern, off_platform |
 | mid-caregiver-whatsapp | medium | medium | 53 | surprise_text, off_platform, field_pattern |
 | mid-mystery-shopper | medium | medium | 33 | free_email, field_pattern |
 | mid-no-interview-new-domain | medium | medium | 35 | no_interview, new_domain |

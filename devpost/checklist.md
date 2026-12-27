@@ -20,9 +20,9 @@ This file tracks the integrated v3 tree. The completed gate items below document
 
 - [x] `npm run lint` on final tree
 - [x] `npx tsc --noEmit` on final tree
-- [x] `npx vitest run` on final tree: 86 files, 1,260 tests
+- [x] `npx vitest run` on final tree: 94 files, 1,537 tests
 - [x] `npm run build` on final tree
-- [x] `npm run eval` on final tree: labeled 88/88; held-out 24/27
+- [x] `npm run eval` on final tree: labeled 104/104; held-out 25/27
 - [x] Browser QA at desktop and phone widths, light/dark, keyboard, and reduced motion
 - [x] Check high/medium/low and skipped lookup flows; quick questions and changed-result explanation
 - [x] Tailor PDF and DOCX export, preview, layout/length, accepted edit visibility, and PDF extraction warning
@@ -72,4 +72,4 @@ Public repository URL: **pending**. Public demo video URL: **pending**. Devpost 
 
 ## Known limits to disclose
 
-PDF cover-and-redraw is not redaction; DOCX wording is constrained by existing words; worker runtimes need public CDNs; “Most asked” is a historical-list proxy; held-out eval is 24/27 at last documented run. See `spec.md` for detail. Do not mark a video, repository, optional deployment, or submission complete without direct evidence.
+PDF cover-and-redraw is not redaction; DOCX wording is constrained by existing words; worker runtimes need public CDNs; “Most asked” is a historical-list proxy; held-out eval is 25/27 at last documented run. See `spec.md` for detail. Do not mark a video, repository, optional deployment, or submission complete without direct evidence.

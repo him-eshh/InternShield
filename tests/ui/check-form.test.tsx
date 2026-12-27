@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import CheckForm, { messageIssue, pickAnswer, type CheckSubmit } from "@/components/CheckForm";
+import CheckForm, { isNewMessage, messageIssue, pickAnswer, type CheckSubmit } from "@/components/CheckForm";
 
 const noop = () => {};
 
@@ -32,6 +32,16 @@ describe("CheckForm (C8)", () => {
       expect(html).toContain(`>${q}</legend>`);
     }
     expect(html).not.toContain('aria-pressed="true"');
+  });
+
+  it("drops old answers only when a different message replaces the old one", () => {
+    const a = "Hi, this is Dana. We would like to offer you the internship.";
+    expect(isNewMessage(a, "Your interview is on Tuesday at 2 pm with our team.")).toBe(true);
+    expect(isNewMessage(a, "")).toBe(true);
+    expect(isNewMessage("", a)).toBe(false);
+    expect(isNewMessage(a, a + " Reply today with your details and more text that runs on for quite a while longer.")).toBe(false);
+    expect(isNewMessage(a, a.slice(0, 40))).toBe(false);
+    expect(isNewMessage(a, a.replace("Dana", "Dana Lee"))).toBe(false);
   });
 
   it("restores the answers it was given", () => {

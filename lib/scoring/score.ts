@@ -549,7 +549,9 @@ function evaluate(input: ScoreInput): Evaluated {
   // A big employer's name with an address that isn't theirs, a hiring platform, or a school.
   const brandClaim = claimedBrand(text);
   if (brandClaim) {
-    const inText = (text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []).map(emailDomain);
+    // The applicant's own address (a To: line, a greeting, "your email is ...") says nothing about the sender.
+    const theirText = text.replace(/^[ \t]*(?:to|cc):.*$|^[ \t]*(?:hi|hello|dear)\s+\S+@\S+|\byour e-?mail(?: address)?(?: on file)?\s*(?:as|is|:)\s*\S+@\S+/gim, " ");
+    const inText = (theirText.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []).map(emailDomain);
     const contacts = [senderDomain, ...inText].filter((d): d is string => !!d);
     const theirs = (d: string) => brandClaim.domains.includes(d) || d === official || isHiringPlatform(d) || isInstitutionDomain(d);
     if (contacts.length > 0 && !contacts.some(theirs)) {

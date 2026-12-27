@@ -11,6 +11,11 @@ beforeEach(() => {
   vi.stubGlobal("localStorage", { getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => values.set(k, v) });
 });
 describe("continuous session engine", () => {
+  it("starts when the saved profile holds a level the app no longer offers", () => {
+    const old = { ...context, level: "student" } as unknown as InterviewContext;
+    const s = newPractice(defaultConfig({ rounds: ["coding"] }), old, { id: "old", now: 10, seed: 7 }, []);
+    expect(s.activeQuestion!.item.difficulty).toBe("Medium");
+  });
   it("asks five questions across selected rounds and stops exactly at five", () => {
     let s = start();
     const questions: string[] = [];

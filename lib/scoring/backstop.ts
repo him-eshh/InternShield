@@ -235,7 +235,7 @@ function checkFlow(text: string): { index: number; match: string } | null {
     const window = text.slice(windowStart, Math.min(text.length, check.index + 320));
     // Either they say to deposit it, or they say they mailed you one.
     const told = /\b(?:deposit|cash)\s+(?:(?:the|this|a|your|that|an)\s+)?(?:(?:cashier['’]?s|certified|company|business)\s+)?(?:check|cheque|it)\b/i.exec(window);
-    const deposit = told ?? /\b(?:mail(?:ed|ing)?|sent|send(?:ing)?|courier(?:ed|ing)?|issu(?:ed|ing))\s+you\s+(?:a|an|the)\s+[^!?\n]{0,30}?\b(?:check|cheque)\b/i.exec(window);
+    const deposit = told ?? /\b(?:mail(?:ed|ing)?|sent|send(?:ing)?|courier(?:ed|ing)?|issu(?:ed|ing))\s+you\s+(?:a|an|the)\s+[^!?\n]{0,30}?\b(?<!\b(?:to|background|reference|credit|security)\s)(?:check|cheque)\b/i.exec(window);
     if (!deposit) continue;
     const depositAt = windowStart + deposit.index;
     const depositEnd = depositAt + deposit[0].length;
@@ -244,12 +244,12 @@ function checkFlow(text: string): { index: number; match: string } | null {
     // "We will deposit the check" is the employer's action; "we mailed you a check" is the bait itself.
     if (told && /\b(?:we|the company|payroll)\s+(?:will\s+)?$/.test(text.slice(sentenceStart, depositAt).toLowerCase())) continue;
 
-    const onward = /\b(?:send|transfer|wire|forward|buy|purchase|pay)\b[^.!?\n]{0,90}\b(?:remaining|rest|balance|difference|money|funds|vendor|supplier|equipment|laptop|computer|supplies|gift\s*cards?|\$\s?\d)\b/i.exec(window.slice(deposit.index + deposit[0].length));
+    const onward = /\b(?:send|transfer|wire|forward|buy|purchase|pay)\b[^.!?\n]{0,90}\b(?:(?:remaining|rest)(?=\s+(?:by|via|through|to|back|funds|balance|amount)\b|\s*(?:[.!,\n]|$))|balance|difference|money|funds|vendor|supplier|equipment|laptop|computer|supplies|gift\s*cards?|\$\s?\d)\b/i.exec(window.slice(deposit.index + deposit[0].length));
     if (!onward) continue;
     const onwardAt = depositEnd + onward.index;
     if (negated(text, onwardAt, onwardAt + onward[0].length, false, false)) continue;
     const [onwardSentence] = sentenceBounds(text, onwardAt, onwardAt + onward[0].length);
-    if (/\b(?:we|the company|payroll)\s+(?:will\s+)?$/.test(text.slice(onwardSentence, onwardAt).toLowerCase())) continue;
+    if (/\b(?:we|the company|payroll)\s+(?:will\s+)?(?:also\s+)?$/.test(text.slice(onwardSentence, onwardAt).toLowerCase())) continue;
     return { index: depositAt, match: text.slice(depositAt, onwardAt + onward[0].length) };
   }
   return null;

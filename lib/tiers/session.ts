@@ -297,7 +297,7 @@ export function newPractice(config: SessionConfig, context: InterviewContext, op
     context,
     values: (opts.values ?? []).slice(0, 6),
     slots: buildSlots(cfg),
-    level: context.level ? PROFILE_LEVEL[context.level] : 1,
+    level: (context.level && PROFILE_LEVEL[context.level]) ?? 1, // a saved profile may hold a level we no longer offer
     turns: [],
     activeQuestion: null,
     calls: 0,
