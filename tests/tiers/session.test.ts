@@ -219,3 +219,58 @@ it("lists distinct next drills when several rounds share the same weakest skill"
   expect(next.length).toBeGreaterThan(0);
   expect(new Set(next).size).toBe(next.length);
 });
+
+describe("runnable problems under filters", () => {
+  const code = (over: Partial<SessionConfig>, ctx: Partial<InterviewContext> = {}, bank: Parameters<typeof newPractice>[3] = [], seed = 3) =>
+    newPractice(defaultConfig({ rounds: ["coding"], limit: { kind: "questions", count: 4 }, ...over }), { ...context, ...ctx }, { id: "f", now: 0, seed }, bank);
+  const item = (s: ReturnType<typeof start>) => s.activeQuestion!.item;
+
+  it("difficulty and topic filters keep matching runnable problems, alternating with the bank", async () => {
+    const bank = await loadBank();
+    let s = code({ difficulty: "medium", topics: ["stack"] }, {}, bank);
+    expect(item(s)).toMatchObject({ kind: "code", problemId: "focus-timer", difficulty: "Medium", tags: ["stack", "array"] });
+    s = skip(s, bank, 1);
+    expect(item(s)).toMatchObject({ kind: "text", difficulty: "Medium" });
+    expect(item(s).url).toBeTruthy();
+  });
+  it("easy covers warm-ups and easy problems only", () => {
+    for (let seed = 1; seed < 30; seed++) expect(["Warm-up", "Easy"]).toContain(item(code({ difficulty: "easy" }, {}, [], seed)).difficulty);
+  });
+  it("uses the linked bank for hard instead of relabelling a medium problem", async () => {
+    const bank = await loadBank();
+    let s = code({ difficulty: "hard" }, {}, bank);
+    for (let i = 0; i < 4; i++) {
+      expect(item(s)).toMatchObject({ kind: "text", difficulty: "Hard" });
+      s = skip(s, bank, i);
+    }
+  });
+  it("puts bank questions first for a company or most asked, then fills in with labelled made-up ones", async () => {
+    const bank = await loadBank();
+    for (const [over, ctx] of [[{ company: "Amazon" }, {}], [{ mostAsked: true }, {}], [{}, { company: "Amazon" }]] as const) {
+      let s = code(over, ctx, bank);
+      expect(item(s).url).toBeTruthy();
+      s = skip(s, bank, 1);
+      expect(item(s).kind).toBe("code");
+      expect(item(s).note).toMatch(/Made-up runnable exercise.*not claimed to come from/);
+    }
+  });
+  it("mixed level 2 takes the hardest runnable and says it is not hard", () => {
+    const s = code({}, { level: "senior" });
+    expect(item(s).difficulty).toBe("Medium");
+    expect(item(s).note).toMatch(/No unused hard runnable exercise.*medium/);
+  });
+  it("adaptive level wins over the profile level in mixed mode", () => {
+    const freshman = code({ rounds: ["coding"] }, { level: "freshman" });
+    const up = advance(applyReview(submitAnswer(freshman, "approach", 1, { problemId: item(freshman).problemId!, language: "python", code: "x", passed: 6, total: 6 }), review(null, "strong"), 2), [], 3);
+    expect(item(up).difficulty).toBe("Medium");
+  });
+  it("says so when no runnable SQL exercise matches the topics or difficulty", () => {
+    const s = code({ rounds: ["sql"], topics: ["stack"], difficulty: "hard" });
+    expect(item(s)).toMatchObject({ kind: "sql", difficulty: "Medium" });
+    expect(item(s).note).toMatch(/No unused hard runnable exercise/);
+    expect(item(s).note).toMatch(/different topic/);
+  });
+  it("matches a SQL topic when one exists", () => {
+    expect(item(code({ rounds: ["sql"], topics: ["ordered set"] })).problemId).toBe("sql-rank");
+  });
+});

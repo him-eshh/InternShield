@@ -27,6 +27,7 @@ import {
   type InterviewRequest,
   type InterviewSession,
   type NewCard,
+  type ProblemLevel,
   type RoundKind,
   type ScoreBand,
   type SessionConfig,
@@ -167,20 +168,37 @@ const usedIds = (s: PracticeState): Set<string> => new Set([...s.turns.flatMap((
 function difficultyFor(s: PracticeState): "easy" | "medium" | "hard" {
   return s.config.difficulty === "mixed" ? LEVELS[Math.min(2, Math.max(0, s.level))] : s.config.difficulty;
 }
-const practiceLevel = (s: PracticeState) => s.config.difficulty === "mixed"
-  ? ((s.context.level && PROFILE_LEVEL[s.context.level]) ?? s.level)
-  : LEVELS.indexOf(s.config.difficulty);
-const levelNote = (s: PracticeState) => `Made-up runnable exercise selected for ${LEVELS[practiceLevel(s)]} practice; it is not claimed to come from ${s.context.company ?? "an employer"}.`;
-function byLevel<T extends { id: string }>(items: T[], level: number): T[] {
-  const third = Math.max(1, Math.ceil(items.length / 3));
-  return items.slice(Math.min(level, 2) * third, Math.min(items.length, (Math.min(level, 2) + 1) * third));
+const practiceLevel = (s: PracticeState) => LEVELS.indexOf(difficultyFor(s));
+/** Runnable difficulties to try, best first, for easy (0), medium (1) and hard (2). */
+const TIERS: ProblemLevel[][][] = [
+  [["warmup", "easy"], ["medium"], ["hard"]],
+  [["medium"], ["easy"], ["warmup"], ["hard"]],
+  [["hard"], ["medium"], ["easy"], ["warmup"]],
+];
+const DIFFICULTY_LABEL: Record<ProblemLevel, string> = { warmup: "Warm-up", easy: "Easy", medium: "Medium", hard: "Hard" };
+interface Runnable { id: string; title: string; prompt: string; difficulty: ProblemLevel; topics: string[] }
+/** The closest unused runnable problems. `exact` = they honor the chosen filters (mixed difficulty may step down). */
+function runnablePool<T extends Runnable>(items: T[], used: ReadonlySet<string>, s: PracticeState): { items: T[]; exact: boolean; otherLevel: boolean; otherTopic: boolean } {
+  const open = items.filter((item) => !used.has(item.id));
+  const topics = s.config.topics.map((t) => t.toLowerCase());
+  const onTopic = topics.length ? open.filter((item) => item.topics.some((t) => topics.includes(t))) : open;
+  for (const list of [onTopic, open]) {
+    for (const [i, tier] of TIERS[practiceLevel(s)].entries()) {
+      const hit = list.filter((item) => tier.includes(item.difficulty));
+      const otherTopic = list !== onTopic;
+      if (hit.length) return { items: hit, exact: !otherTopic && (s.config.difficulty === "mixed" || i === 0), otherLevel: i > 0, otherTopic };
+    }
+  }
+  return { items: [], exact: false, otherLevel: false, otherTopic: false };
 }
-function runnablePool<T extends { id: string }>(items: T[], used: ReadonlySet<string>, s: PracticeState): { items: T[]; note: string } {
-  const available = items.filter((item) => !used.has(item.id));
-  const preferred = byLevel(items, practiceLevel(s)).filter((item) => !used.has(item.id));
-  return preferred.length
-    ? { items: preferred, note: levelNote(s) }
-    : { items: available, note: `${levelNote(s)} That level's unused set was exhausted, so the difficulty filter was relaxed.` };
+/** Says where the exercise comes from and, when a filter could not be honored, what was substituted. */
+function runnableNote(s: PracticeState, p: Runnable, pool: { otherLevel: boolean; otherTopic: boolean }): string {
+  const level = LEVELS[practiceLevel(s)];
+  return [
+    `Made-up runnable exercise selected for ${level} practice; it is not claimed to come from ${s.config.company ?? s.context.company ?? "an employer"}.`,
+    pool.otherLevel ? `No unused ${level} runnable exercise was available, so this one is ${p.difficulty}.` : "",
+    pool.otherTopic ? "No unused runnable exercise matched your topics, so this one is a different topic." : "",
+  ].filter(Boolean).join(" ");
 }
 /** Bank selection keeps the user's filters while they match; otherwise it falls back to the closest pool and says so in `note`. */
 function pickBank(s: PracticeState, bank: BankQuestion[], rand: () => number): { q: BankQuestion; note?: string } | null {
@@ -210,33 +228,26 @@ function makeItem(s: PracticeState, i: number, bank: BankQuestion[]): PlanItem {
   const mk = (over: Partial<PlanItem> & Pick<PlanItem, "kind" | "question" | "source">): PlanItem => ({ id: `${i}-${over.problemId ?? over.source}`, slot: i, round: slot.round, ...over });
   if (slot.custom) return mk({ kind: "text", question: slot.custom, source: "custom", id: `${i}-custom` });
   const runs = (RUNNABLE_LANGS as readonly string[]).includes(s.config.language);
+  const own = <T extends Runnable>(kind: "code" | "sql" | "debug", pool: ReturnType<typeof runnablePool<T>>) => {
+    const p = pool.items[Math.floor(rand() * pool.items.length)];
+    return mk({ kind, question: p.prompt, source: "app", title: p.title, problemId: p.id, difficulty: DIFFICULTY_LABEL[p.difficulty], tags: p.topics, note: runnableNote(s, p, pool) });
+  };
   if (slot.round === "coding") {
     const nth = s.turns.filter((t) => t.round === "coding").length + (s.activeQuestion?.item.round === "coding" ? 1 : 0);
-    const constrained = s.config.topics.length > 0 || s.config.difficulty !== "mixed" || !!s.config.company || !!s.config.mostAsked;
-    const selected = runnablePool(PROBLEMS, ids, s);
-    const problems = selected.items;
-    if (runs && !constrained && nth % 2 === 0 && problems.length) {
-      const p = problems[Math.floor(rand() * problems.length)];
-      return mk({ kind: "code", question: p.prompt, source: "app", title: p.title, problemId: p.id, note: selected.note });
-    }
+    // Ours are not from any company, so for a company or "most asked" the bank goes first.
+    const bankFirst = !!(s.config.company || s.context.company || s.config.mostAsked);
+    const pool = runnablePool(PROBLEMS, ids, s);
+    if (runs && pool.exact && nth % 2 === (bankFirst ? 1 : 0)) return own("code", pool);
     const b = pickBank(s, bank, rand);
     if (b) return bankItem(i, b.q, b.note);
-    if (runs && !constrained && problems.length) return mk({ kind: "code", question: problems[0].prompt, source: "app", title: problems[0].title, problemId: problems[0].id, note: selected.note });
+    if (runs && pool.items.length) return own("code", pool);
   } else if (slot.round === "sql") {
-    const selected = runnablePool(SQL_PROBLEMS, ids, s);
-    const ps = selected.items;
-    if (ps.length) {
-      const p = ps[Math.floor(rand() * ps.length)];
-      return mk({ kind: "sql", question: p.prompt, source: "app", title: p.title, problemId: p.id, note: selected.note });
-    }
+    const pool = runnablePool(SQL_PROBLEMS, ids, s);
+    if (pool.items.length) return own("sql", pool);
     return mk({ kind: "text", question: `SQL discussion ${i + 1}: How would you check a query for duplicate rows, missing values and performance on a larger data set?`, source: "app", note: "All runnable SQL exercises have been used. Discuss this one in text." });
   } else if (slot.round === "debugging") {
-    const selected = runnablePool(DEBUG_PROBLEMS, ids, s);
-    const ps = selected.items;
-    if (ps.length) {
-      const p = ps[Math.floor(rand() * ps.length)];
-      return mk({ kind: "debug", question: p.prompt, source: "app", title: p.title, problemId: p.id, note: selected.note });
-    }
+    const pool = runnablePool(DEBUG_PROBLEMS, ids, s);
+    if (pool.items.length) return own("debug", pool);
     return mk({ kind: "text", question: `Debugging discussion ${i + 1}: Describe how you would reproduce an intermittent bug, isolate its cause and verify the fix.`, source: "app", note: "All runnable debugging exercises have been used. Discuss this one in text." });
   } else {
     const asked = usedKeys(s);
