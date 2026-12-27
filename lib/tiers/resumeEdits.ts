@@ -5,9 +5,9 @@ import { guardRewrite } from "./resumeGuard";
 import { canon, termRe } from "./resumeGuard";
 import { docLines, docText, sectionOf } from "./resumeModel";
 import { adjectiveStack, bannedIn, emDashCount, styleIssues } from "./resumeTells";
-import { LINE_GROWTH, MAX_EDITS, TOTAL_GROWTH, type ResumeDoc, type ResumeLine, type ResumeEdit, type ResumeSource } from "./resumeTypes";
+import { LINE_GROWTH, MAX_ADDED_WORDS, MAX_EDITS, TOTAL_GROWTH, type ResumeDoc, type ResumeLine, type ResumeEdit, type ResumeSource } from "./resumeTypes";
 
-type EditFailure = "empty" | "unchanged" | "multiline" | "length" | "rewrite" | "fact" | "tell" | "dash" | "stack" | "style" | "width";
+type EditFailure = "empty" | "unchanged" | "multiline" | "length" | "words" | "keywords" | "rewrite" | "fact" | "tell" | "dash" | "stack" | "style" | "width";
 
 interface EditCheck {
   ok: boolean;
@@ -25,8 +25,11 @@ interface CheckInput {
   facts?: string[];
   posting?: string | null;
   source?: ResumeSource;
+  /** Posting keywords; an edit may newly bring in at most one. */
+  keywords?: string[];
 }
 
+const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
 const words = (s: string) => canon(s).trim().split(" ").filter(Boolean);
 
 /** The share of the original's words that survive in the proposed line (0..1). */
@@ -54,6 +57,10 @@ export function checkEdit(i: CheckInput): EditCheck {
   if (i.source === "docx" && !keepsWordLayout(original, proposed)) fail("width", WORD_LAYOUT);
   if (canon(proposed) === canon(original) && proposed === original) fail("unchanged");
   if (proposed.length > Math.floor(original.length * LINE_GROWTH)) fail("length", `${proposed.length} > ${Math.floor(original.length * LINE_GROWTH)} chars`);
+  const maxWords = wordCount(original) + MAX_ADDED_WORDS;
+  if (wordCount(proposed) > maxWords) fail("words", `${wordCount(proposed)} > ${maxWords} words`);
+  const added = addedKeywords(i.keywords ?? [], original, proposed);
+  if (added.length > 1) fail("keywords", `adds posting terms ${added.join(", ")}; add at most one`);
   if (keptShare(original, proposed) < 0.5) fail("rewrite", "keeps under half of the original words");
 
   const banned = bannedIn(proposed);
@@ -124,7 +131,7 @@ export function checkedEdits(doc: ResumeDoc, candidates: unknown, keywords: stri
     const line = allowed.get(c.lineId);
     if (!line) continue;
     const proposed = sameEnding(line.text, c.proposed.trim());
-    if (!checkEdit({ resume, original: line.text, proposed, facts, posting, source: doc.source }).ok) continue;
+    if (!checkEdit({ resume, original: line.text, proposed, facts, posting, source: doc.source, keywords }).ok) continue;
     const next = new Map(texts).set(line.id, proposed);
     if (!withinTotalBudget(doc, next)) continue;
     const dashes = lines.reduce((n, l) => n + emDashCount(next.get(l.id) ?? l.text), 0);

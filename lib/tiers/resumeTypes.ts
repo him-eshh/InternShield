@@ -82,5 +82,7 @@ export interface TailorPlan {
 export const MAX_EDITS = 6;
 /** A proposed line may be at most this much longer than the original. */
 export const LINE_GROWTH = 1.1;
+/** Most words an edit may add to a bullet. Our starting point, not a researched number; tune with real drafts. */
+export const MAX_ADDED_WORDS = 2;
 /** The whole resume may grow by at most this much. */
 export const TOTAL_GROWTH = 1.03;
