@@ -112,7 +112,7 @@ const NOUNS = new Set((
   "certifications certification certificates summary objective profile publications volunteering volunteer involvement " +
   "coursework interests languages extracurriculars extracurricular achievements accomplishments employment internships " +
   "research affiliations memberships organizations competencies tools technologies frameworks abilities strengths " +
-  "expertise training courses history service hobbies"
+  "expertise training courses history service hobbies work references presentations patents licenses proficiencies"
 ).split(" "));
 // Words allowed in front of a noun in mixed case. "Assistant", "Manager" or "Spring" are deliberately absent.
 const QUALIFIERS = new Set((
