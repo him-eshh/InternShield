@@ -44,6 +44,7 @@ export const WEIGHTS = {
   impersonationOverlap: 10, // same, when a free-email or look-alike flag already counted the sender
   visaThreat: 25, // "your OPT status will be terminated"
   paperwork: 20, // I-9, W-4, direct deposit forms before a signed offer; critical with a fee
+  detailsByReply: 25, // date of birth or a voided check asked for by reply before signing; medium on its own
   noMx: 5,
   throwawayEmail: 15, // Hunter says the address is disposable; only when Hunter ran
   genericGreeting: 3,

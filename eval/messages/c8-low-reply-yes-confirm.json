@@ -1,0 +1,18 @@
+{
+  "note": "Ordinary appointment confirmation.",
+  "text": "Reminder: your campus interview is Tuesday at 2:00 pm in Room 114. Reply YES to confirm your time.",
+  "expectedLevel": "low",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

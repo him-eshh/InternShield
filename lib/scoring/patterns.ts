@@ -93,6 +93,8 @@ const TASK_TERMS: RegExp[] = [
   // 20+ tasks: "complete 3 tasks this week" is normal onboarding.
   /\b(?:complete|finish|do)\s+(?:[2-9]\d|\d{3,})\s+tasks?\b/gi,
   /\b\d+\s+tasks?\s+(?:a|per|each|every)\s+day\b/gi,
+  // paid by the task: "$40 per task"
+  /\$\s?\d[\d,.]*\s+(?:per|a|each|for (?:each|every))\s+task\b/gi,
   // commission per task
   /\bcommissions?\s+(?:per|for each|for every|on each)\s+(?:task|order|job)\b/gi,
   /\b(?:earn|get)\s+(?:a\s+)?commissions?\b[^.!?\n]{0,40}\btasks?\b/gi,

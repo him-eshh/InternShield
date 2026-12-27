@@ -1,0 +1,18 @@
+{
+  "note": "Mailed check, buy from their vendor, send the rest back.",
+  "text": "We mailed you a $2,850 check for your home-office setup. Once it clears, buy the equipment from our vendor and send the remaining $1,900 back.",
+  "expectedLevel": "high",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

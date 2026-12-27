@@ -1,0 +1,18 @@
+{
+  "note": "The word urgent about ordinary paperwork.",
+  "text": "Hi Ana, this is not urgent, but if you have an urgent question about your campus interview schedule, call the career office.",
+  "expectedLevel": "low",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

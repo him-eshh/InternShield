@@ -1,0 +1,18 @@
+{
+  "note": "A real Handshake link.",
+  "text": "Handshake: an employer replied to your application. Read it at https://app.joinhandshake.com/inbox.",
+  "expectedLevel": "low",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

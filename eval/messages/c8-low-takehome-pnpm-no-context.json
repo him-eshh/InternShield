@@ -1,0 +1,18 @@
+{
+  "note": "Clone and run request with nothing else suspicious: recognised as run-code, stays low like any plain take-home.",
+  "text": "Clone the repo, run pnpm install and pnpm dev, then send me a screen recording.",
+  "expectedLevel": "low",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

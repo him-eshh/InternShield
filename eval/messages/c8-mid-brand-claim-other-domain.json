@@ -1,0 +1,18 @@
+{
+  "note": "Claims Amazon's recruiting desk, contact is an unrelated domain.",
+  "text": "This is Amazon's recruiting desk. Email hr.team@careers-desk.co to start.",
+  "expectedLevel": "medium",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

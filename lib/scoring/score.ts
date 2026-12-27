@@ -12,8 +12,8 @@ import { matchRows, payMatch, rolesClose, rolesMatch } from "./posting";
 import { pickQuestions, questionGaps, questionHint, type Relevance } from "./questions";
 import { BANNED_WORDS, CHANGE_REASONS, WEIGHTS as W } from "./rules";
 import { cleanText } from "./unicode";
-import { checkLinks } from "./links";
-import { claimedInstitution, earlyPaperwork, isInstitutionDomain, namesScheduledInterview, paymentAsk, relayQuote, visaThreat } from "./institutions";
+import { checkLinks, platformImitation } from "./links";
+import { claimedBrand, claimedInstitution, confirmsBookedTime, detailsByReply, earlyPaperwork, isHourlyHiring, isInstitutionDomain, namesScheduledInterview, paymentAsk, relayQuote, visaThreat } from "./institutions";
 
 const DAY_MS = 86_400_000;
 const FTC_JOB_SCAMS = "https://consumer.ftc.gov/articles/job-scams";
@@ -325,7 +325,13 @@ function evaluate(input: ScoreInput): Evaluated {
     );
   }
 
-  const moneyOrData = flags.some((f) => f.critical) || sensitiveAsked;
+  // Date of birth or a voided check by reply: not the critical SSN/bank rule, but never ordinary before signing.
+  const details = signed || flags.some((f) => f.id === "sensitive_data") ? null : detailsByReply(text);
+  if (details && !HR_PORTAL.test(details)) {
+    red("details_by_reply", "offer", W.detailsByReply, "They want personal details by reply", "A date of birth or a voided check is enough to misuse your identity or bank account. Give these only in an official HR portal after you sign.", details);
+  }
+
+  const moneyOrData = flags.some((f) => f.critical || f.id === "details_by_reply") || sensitiveAsked;
 
   if (offPlatform) {
     const appRaw = offFact?.app ?? offHit?.match ?? "";
@@ -349,11 +355,14 @@ function evaluate(input: ScoreInput): Evaluated {
   // ----- Message signals -----
   const yesFact = ask("reply_yes");
   const yesHit = hit("reply_yes");
-  if ((yesFact || yesHit) && !confirmedInterview) {
+  const ordinaryConfirm = source !== "text_whatsapp" && !offPlatform && answers.who_first !== "no" && confirmsBookedTime(text);
+  if ((yesFact || yesHit) && !confirmedInterview && !ordinaryConfirm) {
     red("reply_yes", "message", W.replyYes, "It asks you to reply YES", "Messages asking you to reply YES are a common way scammers find people who will answer.", yesFact?.quote ?? yesHit!.snippet);
   }
 
-  const pressureQuote = facts?.pressure[0]?.quote ?? hit("pressure")?.snippet ?? null;
+  // The reader's "urgent" and "N hours" quotes defer to the text rule, which knows ordinary uses of both.
+  const readerPressure = facts?.pressure.find((p) => !/\burgent|\b\d{1,2}\s*(?:hours?|hrs?)\b/i.test(p.quote));
+  const pressureQuote = readerPressure?.quote ?? hit("pressure")?.snippet ?? null;
   if (pressureQuote) {
     red("pressure", "message", W.pressure, "They're rushing you", "Pressure to act fast is meant to stop you from checking. Real offers give you time to think.", pressureQuote);
   }
@@ -386,7 +395,8 @@ function evaluate(input: ScoreInput): Evaluated {
   const noInterviewFact = facts?.interview.status === "none_hired_directly" ? facts.interview.quote : null;
   const noInterviewHit = hit("no_interview")?.snippet ?? null;
   const interviewUnclear = !noInterviewFact && !noInterviewHit && (facts === null || facts.interview.status === "unclear");
-  if (noInterviewFact || noInterviewHit || (interviewUnclear && impliesHired && answers.talked_live === "not_yet")) {
+  const hourlyHire = source !== "text_whatsapp" && !offPlatform && isHourlyHiring(text);
+  if (((noInterviewFact || noInterviewHit) && !hourlyHire) || (interviewUnclear && impliesHired && answers.talked_live === "not_yet")) {
     red("no_interview", "offer", W.noInterview, "You'd be hired without an interview", "Real employers interview you before making an offer.", noInterviewFact ?? noInterviewHit);
   }
   // A chat-only "interview" shares its cap with the off-platform flag: a WhatsApp chat interview counts once.
@@ -536,6 +546,18 @@ function evaluate(input: ScoreInput): Evaluated {
     );
   }
 
+  // A big employer's name with an address that isn't theirs, a hiring platform, or a school.
+  const brandClaim = claimedBrand(text);
+  if (brandClaim) {
+    const inText = (text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []).map(emailDomain);
+    const contacts = [senderDomain, ...inText].filter((d): d is string => !!d);
+    const theirs = (d: string) => brandClaim.domains.includes(d) || d === official || isHiringPlatform(d) || isInstitutionDomain(d);
+    if (contacts.length > 0 && !contacts.some(theirs)) {
+      const counted = flags.some((f) => f.id === "free_email" || f.id === "lookalike_domain");
+      red("brand_impersonation", "sender", counted ? W.impersonationOverlap : W.impersonation, `It says it's ${brandClaim.brand}, but the address isn't`, `${brandClaim.brand} recruiters write from the company's own web address. This message points somewhere else.`, brandClaim.quote);
+    }
+  }
+
   // ----- Posting -----
   let postingMatch: Report["postingMatch"] = null;
   if (input.steps.posting.status === "done" && input.steps.posting.data.found) {
@@ -563,6 +585,10 @@ function evaluate(input: ScoreInput): Evaluated {
   // A look-alike sender already covers the same trick; don't count it twice.
   if (fakeSite && !flags.some((f) => f.id === "lookalike_domain")) {
     red("link_lookalike", "message", W.linkLookalike, "A link copies the company's website", `This link isn't on ${officialLabel}, but it's made to look like it.`, fakeSite);
+  }
+  const imitation = platformImitation(text);
+  if (imitation && !flags.some((f) => f.id === "lookalike_domain")) {
+    red("link_lookalike", "message", W.linkLookalike, `A web address imitates ${imitation.brand}`, `This address uses ${imitation.brand}'s name but isn't ${imitation.brand}'s website.`, imitation.host);
   }
   const puny = firstWith("punycode");
   if (puny) red("link_punycode", "message", W.linkPunycode, "A link uses disguised letters", "The web address uses special characters that can make a fake site look like a real one.", puny);

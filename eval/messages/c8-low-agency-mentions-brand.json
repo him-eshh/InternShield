@@ -1,0 +1,18 @@
+{
+  "note": "A staffing agency that mentions a big brand.",
+  "text": "Hi Sam, I'm with Brightpath Staffing. We are filling a warehouse data role on an Amazon project. Email me at dana@brightpathstaffing.com if interested.",
+  "expectedLevel": "low",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

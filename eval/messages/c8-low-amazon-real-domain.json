@@ -1,0 +1,19 @@
+{
+  "note": "A recruiter writing from the brand's own domain.",
+  "text": "Hi Sam, this is Amazon's university recruiting team. Thanks for applying. Reply to sam.recruiting@amazon.com with times that work for a call.",
+  "expectedLevel": "low",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "stage": "interviewing",
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

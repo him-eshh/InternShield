@@ -42,6 +42,7 @@ export const FLAG_INFO: Record<string, Info> = {
   run_code_or_install: { action: "Don't run it on your laptop. Ask for a hosted test, or use a throwaway virtual machine.", learnMore: L.jobs },
   untrusted_code: { action: "Confirm the take-home with the company first, then run it only in a hosted editor or a throwaway virtual machine.", learnMore: L.jobs },
   sensitive_data: { action: "Hold back your SSN and bank details until you've confirmed the employer and signed an offer.", learnMore: L.jobs },
+  details_by_reply: { action: "Don't send these by reply. Give them only in the company's official HR portal after you sign an offer.", learnMore: L.jobs },
   no_interview: { action: "Ask who will interview you and when. Real offers follow an interview.", learnMore: L.jobs },
   vague_easy_pay: { action: "Ask for a written job description and compare it with the company's own posting.", learnMore: L.jobs },
   field_pattern: { action: "Search the job title with the word scam, and check the company's careers page for the role.", learnMore: L.tasks },
@@ -63,6 +64,7 @@ export const FLAG_INFO: Record<string, Info> = {
   link_google_form: { action: "Don't fill it in. Apply through the company's own careers page.", learnMore: L.jobs },
   link_shortener: { action: "Don't click it. Find the job on the company's careers page instead.", learnMore: L.jobs },
 
+  brand_impersonation: { action: "Find the role on the company's own careers site and apply there, not through this address.", learnMore: L.recruiters },
   secrecy: { action: "Don't keep it secret. Talk to your bank, your school's career center, or someone you trust before you do anything.", learnMore: L.mules },
   impersonation: { action: "Email the office at the address on the university or agency's own website, not the one in this message.", learnMore: L.students },
   visa_threat: { action: "Don't pay or reply. Check your status with your school's international office, using details from its own website.", learnMore: L.students },

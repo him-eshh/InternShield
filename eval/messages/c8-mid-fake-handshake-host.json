@@ -1,0 +1,18 @@
+{
+  "note": "Account warning from a host that imitates Handshake.",
+  "text": "Handshake Support: your account is flagged. Verify within 24 hours at handshake-verify-login.net.",
+  "expectedLevel": "medium",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "note": "A campus study paid per task, sign-up on the portal.",
+  "text": "The psychology lab pays $15 per task for a short memory study. Sign up through the research portal and pick a time on campus.",
+  "expectedLevel": "low",
+  "profile": {
+    "field": "tech",
+    "level": "junior",
+    "skills": [
+      "Python"
+    ]
+  },
+  "savedSteps": {
+    "extract": {
+      "status": "failed",
+      "reason": "error"
+    }
+  }
+}

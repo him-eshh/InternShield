@@ -5,6 +5,7 @@ import { EXAMPLES } from "../examples";
 import { fallbackExplanation } from "../explainFallback";
 import { score } from "../scoring/score";
 import { backstop, type BackstopId } from "../scoring/backstop";
+import { platformImitation } from "../scoring/links";
 import { cleanText } from "../scoring/unicode";
 import type {
   Answers,
@@ -243,7 +244,8 @@ export async function runPipeline(
     extract = { status: "done", data: facts };
   }
 
-  const decisiveRawRequest = backstop(cleanText(text).text).some((hit) => DECISIVE_RAW_REQUESTS.has(hit.id));
+  const cleaned = cleanText(text).text;
+  const decisiveRawRequest = backstop(cleaned).some((hit) => DECISIVE_RAW_REQUESTS.has(hit.id)) || platformImitation(cleaned) !== null;
   if (facts && !facts.isJobMessage && !decisiveRawRequest) {
     const steps: StepResults = {
       extract,
