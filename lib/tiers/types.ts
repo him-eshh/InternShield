@@ -269,6 +269,8 @@ export interface InterviewSession {
   code: CodeAttempt | null;
   /** Coding round: hints received, oldest first (Practice pushes hint text here). */
   hints: string[];
+  /** Set on multi-question summaries: how many questions reached hint 3. Otherwise read from `hints`. */
+  workedExamples?: number;
   /** Coding/debugging rounds: counted by the app, feeds the scorecard. Absent on older sessions. */
   stats?: CodeStats;
   editorDraft?: { language: CodeLanguage; code: string; approach: string };
@@ -299,6 +301,8 @@ export interface InterviewRequest {
   problem: string | null;
   /** Practice: lifts the call cap to MAX_PRACTICE_CALLS. */
   practice?: boolean;
+  /** hint only: which of the three steps to give. Missing = 1. */
+  hintLevel?: 1 | 2 | 3;
   /** review only: follow-ups still allowed for this question (0-2). */
   followUpsLeft?: number;
 }

@@ -30,9 +30,9 @@ const state = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("is:
   assert.equal(await page.getByRole("button", { name: "TypeScript", exact: true }).getAttribute("aria-pressed"), "true");
   assert.equal(await page.getByRole("button", { name: "JavaScript", exact: true }).count(), 0);
   const s=await state(page); await editor(page, js[s.activeQuestion.item.problemId]);
-  await page.getByRole("button", { name: "Ask for a hint", exact: true }).click();
-  await page.getByText("Check an empty input first.").first().waitFor();
-  assert.equal((await state(page)).calls, 1, "hint call count survives panel callbacks");
+  await page.getByRole("button", { name: "Hint 1 of 3", exact: true }).click();
+  await page.getByText("Hint 1.").first().waitFor();
+  assert.equal((await state(page)).calls, 0, "written coding hints use no AI call");
   assert.equal((await state(page)).activeQuestion.hints.length, 1);
   await page.locator("#coding-approach").fill("I use one pass with O(n) time and check empty input and repeated values before submitting the result.");
   await page.reload(); await page.getByRole("button", { name: "Resume session" }).click();

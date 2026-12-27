@@ -52,8 +52,13 @@ describe("buildScorecard: coding", () => {
     expect(a.evidence).toContain("Not enough evidence");
     expect(a.byCode).toBe(false);
   });
-  it("hints and failing tests lower problem solving; weakest axis picks the drill", () => {
-    const weak = { ...coded, hints: ["a", "b", "c"], code: { ...coded.code!, passed: 1 } };
+  it("only the third hint lowers problem solving", () => {
+    expect(band({ ...coded, hints: ["a", "b"] }, "problem").band).toBe(band(coded, "problem").band);
+    expect(band({ ...coded, hints: ["a", "b", "c"] }, "problem").band).toBe("Solid");
+    expect(band({ ...coded, hints: ["a", "b", "c"], workedExamples: 0 }, "problem").band).toBe("Strong");
+  });
+  it("failing tests lower problem solving; weakest axis picks the drill", () => {
+    const weak = { ...coded, hints: ["a", "b", "c"], workedExamples: 4, code: { ...coded.code!, passed: 1 } };
     expect(band(weak, "problem").band).toBe("Not yet");
     expect(band(weak, "coding").band).toBe("Not yet");
     expect(buildScorecard(weak)!.nextDrill).toMatch(/hint/); // problem comes before coding: first worst wins

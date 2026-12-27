@@ -102,7 +102,7 @@ export default function SqlRound({ session, onUpdate, ask, busy, onSkip }: Round
     );
     if (!next) return;
     onUpdate({ ...next, code: prev });
-    setStatus("A new hint is below.");
+    setStatus(`Hint ${next.hints.length} is below.`);
   }
 
   async function finish() {
@@ -190,7 +190,7 @@ export default function SqlRound({ session, onUpdate, ask, busy, onSkip }: Round
       <div className="space-y-4">
         <CodeEditor value={code} language="sql" onChange={(text) => { setCode(text); persistDraft(text, approach); }} label={`${problem.title} query editor, SQL`} />
 
-        <ActionBar runKey="run" runLabel="Run query" running={running} disabled={disabled} busy={busy} passed={matched} onRun={() => run("run")} onSubmit={() => run("submit")} onStop={stop} onHint={hint} onSkip={onSkip} />
+        <ActionBar runKey="run" runLabel="Run query" running={running} disabled={disabled} busy={busy} passed={matched} onRun={() => run("run")} onSubmit={() => run("submit")} onStop={stop} onHint={hint} hintCount={hints.length} onSkip={onSkip} />
 
         <StatusLine text={statusText} result={showResult} ok={matched} />
 

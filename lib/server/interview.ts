@@ -25,6 +25,7 @@ import {
 import { validateFeedback } from "@/lib/tiers/interview";
 import { getPreset } from "@/lib/tiers/presets";
 import { checkTurn, describeCheck } from "@/lib/tiers/scripted";
+import { fallbackHint, looksLikeCode } from "@/lib/tiers/sessionHints";
 import { isRec, type Field, type Rec } from "@/lib/types";
 import { callGroq } from "./groq";
 import { takeInterview } from "./guard";
@@ -118,6 +119,8 @@ export function parseInterview(body: Rec): InterviewRequest | null {
   const left = body.followUpsLeft === undefined ? 0 : body.followUpsLeft;
   if (!isInt(left, 0, MAX_FOLLOWUPS)) return null;
   if (body.practice !== undefined && typeof body.practice !== "boolean") return null;
+  const level = body.hintLevel;
+  if (level !== undefined && !isInt(level, 1, 3)) return null;
   return {
     ask,
     round,
@@ -128,6 +131,7 @@ export function parseInterview(body: Rec): InterviewRequest | null {
     problem,
     ...(body.practice === true ? { practice: true } : {}),
     ...(left > 0 ? { followUpsLeft: left } : {}),
+    ...(level !== undefined ? { hintLevel: level as 1 | 2 | 3 } : {}),
   };
 }
 
@@ -153,12 +157,18 @@ export function typeGuide(r: Pick<InterviewRequest, "round" | "code">): { judge:
   return { judge: "", followUp: `ONE short follow-up question under 40 words (complexity, an edge case, a trade-off, or a missing STAR part)` };
 }
 
+const HINT_STEPS = {
+  1: "Step 1 of 3: name only the idea or technique that fits. Do not say how to carry it out.",
+  2: "Step 2 of 3: give only the next sub-step after the idea, based on their CODE so far.",
+  3: "Step 3 of 3: walk through one small made-up example by hand, with concrete values.",
+};
+
 function systemFor(r: InterviewRequest): string {
   const label = roundLabel(r.round);
   const preset = getPreset(r.context.preset);
   const style = preset ? ` ${preset.style} Never claim to work for or speak for the company.` : "";
   if (r.ask === "hint") {
-    return `You are a friendly interviewer in a live coding interview with a student or early-career candidate. Give one short nudge under 50 words toward the coding PROBLEM, based on their CODE so far. No code, no full solution, no preamble. ${SAFETY}`;
+    return `You are a friendly interviewer in a live coding interview with a student or early-career candidate. Give one short hint under 50 words toward the coding PROBLEM. ${HINT_STEPS[r.hintLevel ?? 1]} Plain sentences only. Never write code, code blocks, pseudocode or a full solution. No preamble. ${SAFETY}`;
   }
   if (r.ask === "review") {
     const star = r.round === "behavioral" ? "Judge STAR (situation, task, action, result) for the answer." : "Set every star field to false; STAR applies only to behavioral rounds.";
@@ -396,6 +406,8 @@ export async function handleInterview(body: Record<string, unknown>): Promise<Re
     return done({ text: null, feedback: fb, followUp: groundedFollowUp || null, ...(level ? { level } : {}) });
   }
 
+  // Checked on the raw reply: cleanQuestion strips the fences that give code away.
+  if (input.ask === "hint" && looksLikeCode(r.data)) return done({ text: fallbackHint(input.round === "sql" ? "sql" : "code", input.hintLevel ?? 1), feedback: null });
   const text = cleanQuestion(r.data, input.ask === "hint" ? MAX_HINT_CHARS : MAX_QUESTION_CHARS);
   if (!text) return failed("error", { message: INTERVIEW_FAILED });
   return done({ text, feedback: null });

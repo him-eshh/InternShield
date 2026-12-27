@@ -4,6 +4,7 @@ import * as m from "motion/react-m";
 import { useMotion } from "../motion/useMotion";
 import { ArrowRight, Lightbulb, SkipForward, X, ExternalLink } from "lucide-react";
 import { addHint, advance, answerFollowUp, applyLocalReview, applyReview, awaiting, buildReviewRequest, canCallModel, endEarly, finishRunnable, progress, skip, submitAnswer, syncInner, type PracticeState } from "@/lib/tiers/session";
+import { HINT_NOTE, localHint, MAX_HINTS, nextHintLevel } from "@/lib/tiers/sessionHints";
 import { stopRunners } from "@/lib/tiers/runner";
 import { askInterview } from "@/lib/tiers/client";
 import { CODE_ROUNDS, MAX_ANSWER_CHARS, roundLabel, type BankQuestion, type InterviewSession, type RoundPanelProps } from "@/lib/tiers/types";
@@ -40,12 +41,16 @@ export default function Runner({ state, bank, onChange }: { state: PracticeState
     } finally { setBusy(false); }
   }
   async function hint(s: PracticeState, inner?: InterviewSession): Promise<InterviewSession | null> {
-    if (busy || !s.activeQuestion) return null;
-    if (!canCallModel(s)) { setMessage("You've used this session's 30 AI calls. Continue without a hint."); return null; }
-    if (s.activeQuestion.item.kind === "text" && s.activeQuestion.item.round !== "coding") {
-      const text = s.activeQuestion.item.round === "behavioral" ? "Name the situation, your own action, and a measurable result." : "State your assumptions, outline your approach, then give one concrete example.";
-      update({ ...addHint(s, text, clock()), calls: s.calls }); return null;
+    const q = s.activeQuestion;
+    if (busy || !q || q.hints.length >= MAX_HINTS) return null;
+    const written = localHint(q.item, nextHintLevel(q.hints.length));
+    if (written) {
+      const nextInner = inner ? { ...inner, hints: [...inner.hints, written] } : null;
+      const next = { ...addHint(s, written, clock()), calls: s.calls };
+      update(nextInner ? syncInner(next, nextInner, clock()) : next);
+      return nextInner;
     }
+    if (!canCallModel(s)) { setMessage("You've used this session's 30 AI calls. Continue without a hint."); return null; }
     const req = buildReviewRequest(s, "hint"); if (!req) return null;
     if (inner?.code) req.code = inner.code;
     setBusy(true); setMessage("");
@@ -85,8 +90,9 @@ export default function Runner({ state, bank, onChange }: { state: PracticeState
     {phase === "followup" && pendingFollow && <form className="space-y-4 rounded-2xl border border-tool bg-tool-tint p-5" onSubmit={(e) => { e.preventDefault(); const s = answerFollowUp(state, draft, clock()); setDraft(""); update(s); void review(s); }}><p className="text-sm font-semibold text-tool-strong">Follow-up {c.followUps.length} of 2</p><h2 className="font-display text-xl">{pendingFollow.question}</h2><label className="sr-only" htmlFor="followup-answer">Your follow-up answer</label><textarea id="followup-answer" className="min-h-32 w-full rounded-xl border border-border-strong bg-card p-3" value={draft} onChange={(e) => { const text = e.target.value; setDraft(text); update({ ...state, activeQuestion: { ...c, draft: text } }); }} maxLength={MAX_ANSWER_CHARS} /><button className={btnPrimary} disabled={busy || !draft.trim()}>Answer follow-up<ArrowRight size={17} /></button></form>}
     {busy && <p role="status" className="text-tool-strong">Reviewing your answer…</p>}
     {message && <p role="status" className="rounded-xl bg-bg-soft p-4 text-sm">{message}</p>}
-    {!!c.hints.length && <aside className="rounded-xl bg-tool-tint p-4"><h3 className="font-medium">Hints used: {c.hints.length}</h3>{c.hints.map((h, i) => <p key={i} className="mt-2 text-sm">{h}</p>)}</aside>}
-    {!confirmEnd && <div className="sticky bottom-[var(--nav-bottom)] z-20 -mx-4 flex flex-wrap gap-3 border-t border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">{phase === "next" && <button className={btnPrimary} disabled={busy} onClick={() => { setDraft(""); setMessage(""); update(advance(state, bank, clock())); }}>{p.question === p.questions ? "View summary" : "Next question"}<ArrowRight size={17} /></button>}{phase === "review" && !busy && <><button className={btnPrimary} onClick={() => void review(state)}>Review answer</button><button className={btnSecondary} onClick={() => update(applyLocalReview(state, clock()))}>Continue with app checks only</button></>}{phase === "answer" && !c.inner && <button className={btnSecondary} disabled={busy} onClick={() => void hint(state)}><Lightbulb size={17} />Hint · noted in scorecard</button>}{(phase === "question" || (phase === "answer" && !c.inner)) && <button className={btnSecondary} disabled={busy} onClick={() => { setDraft(""); setMessage(""); update(skip(state, bank, clock())); }}><SkipForward size={17} />Skip question</button>}</div>}
+    {!!c.hints.length && (!c.inner || phase !== "answer") && <aside className="rounded-xl bg-tool-tint p-4"><h3 className="font-medium">Hints used: {c.hints.length}</h3>{c.hints.map((h, i) => <p key={i} className="mt-2 text-sm">{h}</p>)}</aside>}
+    {phase === "answer" && !c.inner && <p className="text-sm text-fg-2">{HINT_NOTE}</p>}
+    {!confirmEnd && <div className="sticky bottom-[var(--nav-bottom)] z-20 -mx-4 flex flex-wrap gap-3 border-t border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">{phase === "next" && <button className={btnPrimary} disabled={busy} onClick={() => { setDraft(""); setMessage(""); update(advance(state, bank, clock())); }}>{p.question === p.questions ? "View summary" : "Next question"}<ArrowRight size={17} /></button>}{phase === "review" && !busy && <><button className={btnPrimary} onClick={() => void review(state)}>Review answer</button><button className={btnSecondary} onClick={() => update(applyLocalReview(state, clock()))}>Continue with app checks only</button></>}{phase === "answer" && !c.inner && <button className={btnSecondary} disabled={busy || c.hints.length >= MAX_HINTS} onClick={() => void hint(state)}><Lightbulb size={17} />Hint {nextHintLevel(c.hints.length)} of {MAX_HINTS}</button>}{(phase === "question" || (phase === "answer" && !c.inner)) && <button className={btnSecondary} disabled={busy} onClick={() => { setDraft(""); setMessage(""); update(skip(state, bank, clock())); }}><SkipForward size={17} />Skip question</button>}</div>}
     {30 - state.calls <= 5 && <p className="text-sm text-fg-2">{Math.max(0, 30 - state.calls)} of 30 AI checks left in this session. You can keep practicing with app checks when they run out.</p>}
   </div>;
 }

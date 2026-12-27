@@ -2,6 +2,7 @@
 // Shared pieces of the coding and SQL panels: one status line, the action bar (run, submit, hint, skip) and the finish step.
 import type { ReactNode } from "react";
 import { ArrowRight, CheckCircle2, CircleAlert, Lightbulb, SkipForward } from "lucide-react";
+import { HINT_NOTE, MAX_HINTS, nextHintLevel } from "@/lib/tiers/sessionHints";
 import { Spinner } from "../../icons";
 import { btnPrimary, btnSecondary, card as cardCls } from "../../ui";
 
@@ -31,12 +32,14 @@ interface ActionBarProps {
   onSubmit: () => void;
   onStop: () => void;
   onHint: () => void;
+  /** Hints already shown for this question (three steps). */
+  hintCount: number;
   onSkip?: () => void;
   runKey: string;
 }
 
 /** Run and Submit on the left, Hint and Skip grouped on the right. A 2 by 2 grid at phone width. */
-export function ActionBar({ runLabel, running, disabled, busy, passed, onRun, onSubmit, onStop, onHint, onSkip, runKey }: ActionBarProps) {
+export function ActionBar({ runLabel, running, disabled, busy, passed, onRun, onSubmit, onStop, onHint, hintCount, onSkip, runKey }: ActionBarProps) {
   return (
     <div className="sticky bottom-[var(--nav-bottom)] z-20 grid grid-cols-2 gap-3 border-t border-rule bg-paper-2/95 p-3 backdrop-blur-sm sm:static sm:flex sm:flex-wrap sm:items-center sm:bg-transparent sm:p-0 sm:backdrop-blur-none" role="group" aria-label="Actions">
       <button type="button" className={btnSecondary} disabled={disabled} onClick={onRun}>
@@ -51,8 +54,8 @@ export function ActionBar({ runLabel, running, disabled, busy, passed, onRun, on
         </button>
       )}
       <span className="hidden sm:block sm:flex-1" aria-hidden="true" />
-      <button type="button" className={`${btnSecondary} ${compact}`} disabled={disabled} onClick={onHint} aria-label="Ask for a hint">
-        {busy ? <Spinner size={16} /> : <Lightbulb size={17} aria-hidden="true" />} Hint
+      <button type="button" className={`${btnSecondary} ${compact}`} disabled={disabled || hintCount >= MAX_HINTS} onClick={onHint}>
+        {busy ? <Spinner size={16} /> : <Lightbulb size={17} aria-hidden="true" />} Hint {nextHintLevel(hintCount)} of {MAX_HINTS}
       </button>
       {onSkip && (
         <button type="button" className={`${btnSecondary} ${compact}`} disabled={disabled} onClick={onSkip} aria-label="Skip question">
@@ -77,8 +80,9 @@ export function FinishStep({ submitted, passed, what, disabled, busy, onFinish }
 }
 
 export function HintList({ hints }: { hints: string[] }) {
-  if (!hints.length) return null;
+  if (!hints.length) return <p className="text-[13px] text-muted">{HINT_NOTE}</p>;
   return (
+    <>
     <ol className="space-y-2" aria-label="Hints">
       {hints.map((h, i): ReactNode => (
         <li key={i} className={`${cardCls} p-4 text-[16px]`}>
@@ -87,5 +91,7 @@ export function HintList({ hints }: { hints: string[] }) {
         </li>
       ))}
     </ol>
+      <p className="text-[13px] text-muted">{HINT_NOTE}</p>
+    </>
   );
 }

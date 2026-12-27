@@ -181,7 +181,7 @@ export default function CodingRound({ session, onUpdate, ask, busy, initialLangu
     if (!next) return;
     // The hint request carried the editor code; keep session.code as the last real Submit only.
     onUpdate({ ...next, code: s.code });
-    setStatus("A new hint is below.");
+    setStatus(`Hint ${next.hints.length} is below.`);
   }
 
   async function finish() {
@@ -261,7 +261,7 @@ export default function CodingRound({ session, onUpdate, ask, busy, initialLangu
 
         <CodeEditor value={code} language={language} onChange={setCode} label={`${problem.title} code editor, ${langLabel(language)}`} />
 
-        <ActionBar runKey="examples" runLabel="Run examples" running={running} disabled={disabled} busy={busy} passed={passedAll} onRun={runExamples} onSubmit={submit} onStop={stop} onHint={hint} onSkip={onSkip} />
+        <ActionBar runKey="examples" runLabel="Run examples" running={running} disabled={disabled} busy={busy} passed={passedAll} onRun={runExamples} onSubmit={submit} onStop={stop} onHint={hint} hintCount={hints.length} onSkip={onSkip} />
 
         <StatusLine text={statusText} result={showResult} ok={passedAll} />
 

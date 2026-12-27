@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetServerState } from "@/lib/server/cache";
 import { cleanQuestion, FEEDBACK_FAILED, SESSION_CAP } from "@/lib/server/interview";
+import { fallbackHint } from "@/lib/tiers/sessionHints";
 import { groqErr, groqOk, req } from "./helpers";
 
 const h = vi.hoisted(() => ({ create: vi.fn() }));
@@ -143,6 +144,26 @@ describe("interview route", () => {
     const res = await call(hint);
     expect(res.status).toBe(502);
     expect((await res.json()).message).toMatch(/interviewer is busy/);
+  });
+
+  const hintBody = { ...body, ask: "hint", round: "sql", problem: "Find students.", turns: [], code: { problemId: "sql-not-enrolled", language: "sql", code: "SELECT name FROM students;", passed: 0, total: 1 } };
+
+  it.each([[1, /Step 1 of 3.*idea/], [2, /Step 2 of 3.*sub-step/], [3, /Step 3 of 3.*example by hand/]] as const)("hint step %i shapes the prompt", async (hintLevel, expected) => {
+    h.create.mockReturnValue(groqOk("Think about which rows have no match."));
+    const json = await (await call({ ...hintBody, hintLevel })).json();
+    expect(json.data.text).toBe("Think about which rows have no match.");
+    expect(h.create.mock.calls[0][0].messages[0].content).toMatch(expected);
+    expect(h.create.mock.calls[0][0].messages[0].content).toMatch(/Never write code/);
+  });
+
+  it("replaces a hint that contains code with a short local one for that step", async () => {
+    h.create.mockReturnValue(groqOk("```sql\nSELECT name FROM students;\n```"));
+    const json = await (await call({ ...hintBody, hintLevel: 2 })).json();
+    expect(json.data.text).toBe(fallbackHint("sql", 2));
+  });
+
+  it("rejects a hint level outside 1 to 3", async () => {
+    for (const hintLevel of [0, 4, 1.5, "2"]) expect((await call({ ...hintBody, hintLevel })).status).toBe(400);
   });
 
   it("allows SQL hints, refuses SQL questions", async () => {

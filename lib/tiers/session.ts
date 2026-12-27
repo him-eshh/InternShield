@@ -9,6 +9,7 @@ import { DEBUG_PROBLEMS } from "./debugging";
 import { buildScorecard } from "./scorecard";
 import { PROBLEMS } from "./problems";
 import { SQL_PROBLEMS } from "./sql";
+import { MAX_HINTS, nextHintLevel } from "./sessionHints";
 import { textPool } from "./sessionPools";
 import { fitFollowUp, localReview, questionType } from "./sessionFeedback";
 import {
@@ -367,7 +368,7 @@ export function buildReviewRequest(s: PracticeState, ask: "review" | "hint"): In
     code: CODE_ROUNDS.includes(round) && c.code ? { ...c.code, code: c.code.code.slice(0, MAX_CODE_CHARS) } : null,
     problem: CODE_ROUNDS.includes(round) ? problem : null,
     practice: true,
-    ...(ask === "review" ? { followUpsLeft: followUpsLeft(c) } : {}),
+    ...(ask === "review" ? { followUpsLeft: followUpsLeft(c) } : { hintLevel: nextHintLevel(c.hints.length) }),
   };
 }
 /** Applies a successful review: feedback for the newest answer, maybe a follow-up question. */
@@ -407,11 +408,11 @@ export function applyLocalReview(s: PracticeState, now: number): PracticeState {
   const { feedback, level } = localReview(c);
   return { ...s, updatedAt: now, activeQuestion: { ...c, feedback: { ...feedback, index: 0 }, level: c.level ?? level, reviewed: answered } };
 }
-/** A model hint (runnable items keep theirs in inner.hints). */
+/** A hint (runnable items keep theirs in inner.hints). Counts one AI call; restore `calls` for a written hint. */
 export function addHint(s: PracticeState, text: string, now: number): PracticeState {
   const c = s.activeQuestion;
   const next = { ...s, calls: s.calls + 1, updatedAt: now };
-  if (!c || !text.trim()) return next;
+  if (!c || !text.trim() || c.hints.length >= MAX_HINTS) return next;
   return { ...next, activeQuestion: { ...c, hints: [...c.hints, text.trim().slice(0, 300)] } };
 }
 // ---------- Advancing ----------
@@ -522,6 +523,7 @@ function innerFor(round: RoundKind, turns: SessionTurn[]): InterviewSession {
     code: last?.code ? { ...last.code, passed: turns.reduce((n, t) => n + (t.code?.passed ?? 0), 0), total: turns.reduce((n, t) => n + (t.code?.total ?? 0), 0) } : null,
     stats: { runsBeforeSubmit: turns.reduce((n, t) => n + (t.stats?.runsBeforeSubmit ?? 0), 0), submits: turns.reduce((n, t) => n + (t.stats?.submits ?? 0), 0), firstSubmitAt: turns.find((t) => t.stats?.firstSubmitAt)?.stats?.firstSubmitAt ?? null },
     hints: turns.flatMap((t) => Array.from({ length: t.hintsUsed }, () => "hint")),
+    workedExamples: turns.filter((t) => t.hintsUsed >= MAX_HINTS).length,
     feedback: { summary: "", items: turns.flatMap((t, i) => (t.feedback ? [{ ...t.feedback, index: i }] : [])) },
     status: "done",
     createdAt: turns[0]?.startedAt ?? 0,

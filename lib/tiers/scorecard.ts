@@ -3,6 +3,7 @@
 // Evidence-or-cap: an AI-judged axis without a quote is capped at "Developing".
 import { lpTags } from "./presets";
 import { checkTurn } from "./scripted";
+import { MAX_HINTS } from "./sessionHints";
 import { words } from "./sessionFeedback";
 import { QUESTIONS_PER_ROUND, type InterviewSession, type ScoreBand, type Scorecard } from "./types";
 
@@ -12,7 +13,7 @@ const BANDS: ScoreBand[] = ["Strong", "Solid", "Developing", "Not yet"];
 const DRILLS: Record<string, string> = {
   coding: "Do one more problem and get every hidden test to pass.",
   verification: "Run the examples and one edge case of your own before you submit.",
-  problem: "Try the next problem with one hint or none.",
+  problem: "Try the next problem with hints 1 and 2 only, and skip the worked example.",
   communication: "Write your plan and its time complexity (like O(n)) before you code.",
   star: "Shape one answer as Situation, Task, Action, Result.",
   ownership: "Say what you did yourself: “I” for your own actions.",
@@ -65,6 +66,8 @@ function techAxes(s: InterviewSession, quotes: string[]): Axis[] {
   const ratio = code && code.total ? code.passed / code.total : 0;
   const runs = s.stats?.runsBeforeSubmit ?? 0;
   const hints = s.hints.length;
+  // Only the worked example (step 3) costs score; steps 1 and 2 are free.
+  const worked = s.workedExamples ?? (hints >= MAX_HINTS ? 1 : 0);
   const answer = s.turns[0]?.answer ?? "";
   const approach = answer.split("\n\nCode:\n")[0].trim();
   const n = words(approach);
@@ -85,8 +88,8 @@ function techAxes(s: InterviewSession, quotes: string[]): Axis[] {
   const problem = axis(
     "problem",
     "Problem solving",
-    ratio < 0.5 ? worse(ratioBand(1 - hints / 4, 1, 0.75, 0.5), "Developing") : ratioBand(1 - hints / 4, 1, 0.75, 0.5),
-    [`${plural(hints, "hint")} used`, ...timeNote, ...(ratio < 0.5 ? ["Capped: under half the tests passed"] : [])],
+    ratio < 0.5 ? worse(ratioBand(1 - worked / 4, 1, 0.75, 0.5), "Developing") : ratioBand(1 - worked / 4, 1, 0.75, 0.5),
+    [`${plural(hints, "hint")} used`, `Only the worked example (hint 3) counts: ${worked} seen`, ...timeNote, ...(ratio < 0.5 ? ["Capped: under half the tests passed"] : [])],
   );
   const commBand: ScoreBand = n >= 25 && complexity ? "Strong" : n >= 25 || (n >= 8 && complexity) ? "Solid" : n > 0 ? "Developing" : "Not yet";
   const communication = quoted("communication", "Communication", commBand, quotes, [
