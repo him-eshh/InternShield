@@ -106,11 +106,43 @@ export function normalizeLines(lines: string[]): string {
   return out.join("\n");
 }
 
-const SECTION_WORDS = new Set([
-  "education", "experience", "projects", "skills", "work experience", "leadership", "awards",
-  "certifications", "summary", "technical skills", "professional experience", "relevant experience",
-  "activities", "publications", "objective",
-]);
+// Words that end a section heading ("Relevant Projects", "Campus Involvement").
+const NOUNS = new Set((
+  "education experience experiences projects project skills leadership activities awards honors honours " +
+  "certifications certification certificates summary objective profile publications volunteering volunteer involvement " +
+  "coursework interests languages extracurriculars extracurricular achievements accomplishments employment internships " +
+  "research affiliations memberships organizations competencies tools technologies frameworks abilities strengths " +
+  "expertise training courses history service hobbies"
+).split(" "));
+// Words allowed in front of a noun in mixed case. "Assistant", "Manager" or "Spring" are deliberately absent.
+const QUALIFIERS = new Set((
+  "work professional relevant research leadership teaching internship industry academic personal technical selected key " +
+  "core additional other related side course class team campus community volunteer extracurricular career software " +
+  "engineering design capstone featured notable computer programming clinical military independent open source recent " +
+  "previous employment"
+).split(" "));
+// ALL-CAPS lines may carry any qualifier ("DATA SCIENCE PROJECTS") but only before these, which rarely end a company name.
+const CAPS_NOUNS = new Set(
+  "experience projects skills activities involvement coursework awards certifications publications interests history".split(" "),
+);
+
+/** The one heading test, shared by the resume model (isHeader) and the Profile preview (lineKind). */
+export function isHeadingText(line: string): boolean {
+  const t = line.trim().replace(/[\s:]+$/, "");
+  // A wrapped body row ("research experience") starts lowercase; a heading does not.
+  if (!/^[A-Z]/.test(t) || t.length > 50 || t.split(/\s+/).length > 6) return false;
+  const caps = t === t.toUpperCase();
+  const parts = t.toLowerCase().split(/\s*(?:&|\/|,|\band\b)\s*/).map((p) => p.split(/\s+/).filter(Boolean));
+  return parts.every((words, i) => {
+    const last = words[words.length - 1];
+    if (!last) return false;
+    const front = words.slice(0, -1);
+    // "Work and Research Experience": an earlier part may be a bare qualifier.
+    if (i < parts.length - 1 && words.every((w) => QUALIFIERS.has(w))) return true;
+    if (!NOUNS.has(last)) return false;
+    return front.every((w) => QUALIFIERS.has(w)) || (caps && CAPS_NOUNS.has(last));
+  });
+}
 
 export function lineKind(line: string): LineKind {
   const t = line.trim();
@@ -122,13 +154,7 @@ export function lineKind(line: string): LineKind {
   ) {
     return "contact";
   }
-  const bare = t.replace(/[:\s]+$/, "");
-  const words = bare.split(/\s+/).filter(Boolean);
-  if (words.length > 0 && words.length <= 4) {
-    if (SECTION_WORDS.has(bare.toLowerCase())) return "heading";
-    const letters = bare.replace(/[^A-Za-z]/g, "");
-    if (letters.length >= 3 && letters === letters.toUpperCase()) return "heading";
-  }
+  if (isHeadingText(t)) return "heading";
   return "text";
 }
 
