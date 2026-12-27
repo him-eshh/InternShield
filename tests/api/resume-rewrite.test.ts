@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 describe("v3 rewrite route enforces edits guard", () => {
-  it("returns only validated edits with source metadata and neighbors in the prompt", async () => {
+  it("returns only validated edits with source metadata and each bullet section in the prompt", async () => {
     h.call.mockResolvedValue({ ok: true, data: JSON.stringify({ edits: [
       { lineId, proposed: "Built a club website using JavaScript." },
       { lineId: "l0", proposed: "Sam Microsoft" },
@@ -29,7 +29,9 @@ describe("v3 rewrite route enforces edits guard", () => {
     expect(response.status).toBe(200);
     expect(json.data.edits).toHaveLength(1);
     expect(json.data.edits[0].original).toBe("Built a club website with JavaScript.");
-    expect(h.call.mock.calls[0][1].user).toContain('"previous":"EXPERIENCE"');
+    expect(h.call.mock.calls[0][1].user).toContain('"section":"EXPERIENCE"');
+    expect(h.call.mock.calls[0][1].user).not.toContain('"previous"');
+    expect(h.call.mock.calls[0][1].user).not.toContain('"next"');
     expect(h.call.mock.calls[0][1].schema).toBeDefined();
   });
   it("drops an entire unsafe result rather than exposing it to the browser", async () => {
@@ -71,14 +73,32 @@ describe("v3 rewrite route enforces edits guard", () => {
   });
   it("retries once with the failed checks when every draft fails, and still guards the retry", async () => {
     h.call
-      .mockResolvedValueOnce({ ok: true, data: JSON.stringify({ edits: [{ lineId, proposed: "Built a club website with JavaScript." }] }) })
+      .mockResolvedValueOnce({ ok: true, data: JSON.stringify({ edits: [{ lineId, proposed: "Built a club website with Rust." }] }) })
       .mockResolvedValueOnce({ ok: true, data: JSON.stringify({ edits: [{ lineId, proposed: "Built a club website using JavaScript." }] }) });
     expect((await (await call()).json()).data.edits).toHaveLength(1);
-    expect(h.call.mock.calls[1][1].user).toContain(`${lineId}: unchanged`);
+    expect(h.call.mock.calls[1][1].user).toContain(`${lineId}: fact`);
+    expect(h.call.mock.calls[1][1].user).toContain("Returning [] is correct");
     h.call.mockReset();
     h.call.mockResolvedValue({ ok: true, data: JSON.stringify({ edits: [{ lineId, proposed: "Built a club website with Rust." }] }) });
-    expect((await (await call()).json()).data.edits).toEqual([]);
+    expect((await (await call()).json()).data).toEqual({ edits: [], blocked: true });
     expect(h.call).toHaveBeenCalledTimes(2);
+  });
+  it("does not retry or report a block when the model changes nothing", async () => {
+    for (const edits of [[], [{ lineId, proposed: "Built a club website with JavaScript." }]]) {
+      h.call.mockReset();
+      h.call.mockResolvedValue({ ok: true, data: JSON.stringify({ edits }) });
+      expect((await (await call()).json()).data).toEqual({ edits: [] });
+      expect(h.call).toHaveBeenCalledTimes(1);
+    }
+  });
+  it("keeps each edit in its own section", async () => {
+    const two = "Sam Rivera\nWork Experience\n- Built a club website with JavaScript.\nAcademic Projects\n- Built a quiz app with JavaScript.";
+    const [a, b] = docLines(parseTextResume(two)).filter((l) => l.kind === "bullet");
+    h.call.mockResolvedValue({ ok: true, data: JSON.stringify({ edits: [{ lineId: b.id, proposed: "Built a quiz app using JavaScript.", section: "Work Experience" }] }) });
+    const json = await (await call({ ...body, resume: two })).json();
+    expect(json.data.edits[0]).toMatchObject({ lineId: b.id, section: "Academic Projects" });
+    const user = JSON.parse(h.call.mock.calls[0][1].user);
+    expect(user.BULLETS.map((x: { lineId: string; section: string }) => [x.lineId, x.section])).toEqual([[a.id, "Work Experience"], [b.id, "Academic Projects"]]);
   });
   it("marks a wrapped PDF bullet whose sentence continues on the next printed line", async () => {
     h.call.mockResolvedValue({ ok: true, data: JSON.stringify({ edits: [] }) });

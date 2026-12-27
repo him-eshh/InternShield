@@ -85,7 +85,9 @@ export async function draftResumeEdits(file: ResumeFile, posting: string, plan: 
   const fitted = await renderEdited(file.doc, file.bytes, edits.map((e) => ({ lineId: e.lineId, text: e.proposed })));
   signal.throwIfAborted();
   const rejected = new Set(fitted.rejected.map((e) => e.lineId));
-  return edits.filter((e) => !rejected.has(e.lineId));
+  const kept = edits.filter((e) => !rejected.has(e.lineId));
+  // Blocked: something was drafted but nothing survived the checks. Not blocked and empty: nothing needed changing.
+  return { edits: kept, blocked: !kept.length && !!(json.data?.blocked || json.data?.edits?.length) };
 }
 
 export function saveResumeBytes(bytes: Uint8Array, mime: string, name: string) {
