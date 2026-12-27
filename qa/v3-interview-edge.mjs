@@ -1,5 +1,6 @@
 ﻿// Extra browser checks for real TypeScript, round-count mode, custom wording, caps and limited intel.
 import assert from "node:assert/strict";
+import { patternAnswers } from "./v3-pattern-solutions.mjs";
 assert.match(process.env.QA_BASE ?? "", /^http:\/\/(localhost|127\.0\.0\.1):32\d\d$/);
 const { open, mockApi, BASE, done } = await import("./lib.mjs");
 const js = {
@@ -29,7 +30,7 @@ const state = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("is:
   await page.getByRole("button", { name: "TypeScript", exact: true }).waitFor();
   assert.equal(await page.getByRole("button", { name: "TypeScript", exact: true }).getAttribute("aria-pressed"), "true");
   assert.equal(await page.getByRole("button", { name: "JavaScript", exact: true }).count(), 0);
-  const s=await state(page); await editor(page, js[s.activeQuestion.item.problemId]);
+  const s=await state(page); await editor(page, js[s.activeQuestion.item.problemId] ?? patternAnswers[s.activeQuestion.item.problemId]);
   await page.getByRole("button", { name: "Hint 1 of 3", exact: true }).click();
   await page.getByText("Hint 1.").first().waitFor();
   assert.equal((await state(page)).calls, 0, "written coding hints use no AI call");
@@ -46,7 +47,7 @@ const state = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("is:
   const graded=(await state(page)).activeQuestion.inner.code; assert.equal(graded.language,"typescript"); assert.equal(graded.passed,graded.total);
   await page.getByRole("button", { name: "Finish and get feedback", exact: true }).click();
   await page.getByRole("button", { name: "View summary", exact: true }).click();
-  await page.getByRole("heading", { name: "Keep the momentum." }).waitFor();
+  await page.getByRole("heading", { name: /answered\.$/ }).first().waitFor();
   const summary=await page.evaluate(()=>JSON.parse(localStorage.getItem("is:practice-history"))[0].summary);
   assert.equal(summary.turns[0].hintsUsed,1); assert.equal(summary.turns[0].code.language,"typescript");
   await page.waitForTimeout(1200);
@@ -69,7 +70,7 @@ const state = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("is:
    await page.getByLabel("Your answer",{exact:true}).fill("I led the project with two classmates, measured the latency, and reduced response time 30 percent by testing one change at a time.");
    await page.getByRole("button",{name:"Get feedback",exact:true}).click(); await page.getByRole("button",{name:i===6?"View summary":"Next question",exact:true}).click();
   }
-  await page.getByRole("heading",{name:"Keep the momentum."}).waitFor();
+  await page.getByRole("heading", { name: /answered\.$/ }).first().waitFor();
   const result=await page.evaluate(()=>JSON.parse(localStorage.getItem("is:practice-history"))[0].summary);
   assert.equal(result.answered,6); assert.equal(result.config.limit.kind,"rounds"); assert.equal(result.config.limit.count,2);
   assert.equal(new Set(result.turns.map(t=>t.question)).size,6);
@@ -82,7 +83,7 @@ const state = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("is:
   await page.getByLabel(/Company/).fill("Amazon"); await page.getByRole("button",{name:"Research company"}).click();
   await page.getByText(/Research is unavailable. Using Amazon-style/).waitFor();
   await page.getByLabel(/Company/).fill("");
-  const custom="  What trade-off did you make?  "; await page.getByLabel(/Your questions/).fill(custom); await page.getByLabel("Session length",{exact:true}).fill("1");
+  const custom="  What trade-off did you make?  "; await page.getByLabel(/Your questions/).evaluate((el) => { const d = el.closest("details"); if (d) d.open = true; }); await page.getByLabel(/Your questions/).fill(custom); await page.getByLabel("Session length",{exact:true}).fill("1");
   await page.getByRole("button",{name:"Start session",exact:true}).click();
   assert.equal((await state(page)).activeQuestion.item.question,custom);
   await page.getByRole("button",{name:/Hint/}).click();
@@ -93,7 +94,7 @@ const state = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("is:
   await page.getByLabel("Your answer",{exact:true}).fill("I chose a simpler design to ship a working version first.");
   await page.getByRole("button",{name:"Get feedback",exact:true}).click();
   await page.getByText(/0 of 30 AI checks left/).waitFor(); await page.getByRole("button",{name:"View summary",exact:true}).click();
-  await page.getByRole("heading",{name:"Keep the momentum."}).waitFor();
+  await page.getByRole("heading", { name: /answered\.$/ }).first().waitFor();
   console.log("PASS limited intel/preset fallback, custom wording, hint note, capped offline completion");
  } finally {await browser.close();}
 }

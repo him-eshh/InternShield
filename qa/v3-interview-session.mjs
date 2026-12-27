@@ -1,5 +1,6 @@
 ﻿// Mocked interview/intel end-to-end QA. Must run only in the interview worktree port range.
 import assert from "node:assert/strict";
+import { patternAnswers } from "./v3-pattern-solutions.mjs";
 import { readFileSync } from "node:fs";
 assert.match(process.env.QA_BASE ?? "", /^http:\/\/(localhost|127\.0\.0\.1):32\d\d$/);
 assert.ok(process.env.QA_SHOTS, "Set the interview QA_SHOTS directory");
@@ -71,7 +72,9 @@ for (const v of all ? variants : [variants[0]]) {
         await shot(page, `v3-interview-coding-${t}`);
       }
       if (item.kind === "code" || item.kind === "sql") {
-        await edit(page, item.kind === "sql" ? sql[item.problemId] : py[item.problemId]);
+        const own = patternAnswers[item.problemId];
+        if (own) await page.getByRole("button", { name: "TypeScript", exact: true }).click();
+        await edit(page, item.kind === "sql" ? sql[item.problemId] : own ?? py[item.problemId]);
         await page.locator(item.kind === "sql" ? "#sql-approach" : "#coding-approach").fill("Use one pass where possible, verify empty inputs and explain time and space complexity.");
         await page.getByRole("button", { name: "Submit", exact: true }).click();
         const finish = page.getByRole("button", { name: "Finish and get feedback", exact: true });
@@ -80,7 +83,7 @@ for (const v of all ? variants : [variants[0]]) {
         assert.equal(graded.activeQuestion.inner.code.passed, graded.activeQuestion.inner.code.total, "real runnable tests pass");
         await finish.click();
       } else {
-        await page.getByLabel("Your answer", { exact: true }).fill(answer);
+        await page.locator("#practice-answer").fill(answer);
         await page.getByRole("button", { name: "Get feedback", exact: true }).click();
       }
       await page.getByRole("heading", { name: /Code review|SQL review|Answer feedback/ }).waitFor();
@@ -100,7 +103,7 @@ for (const v of all ? variants : [variants[0]]) {
       assert.equal(await overflowX(page), 0, `no overflow at question ${i}`);
       await next.click();
     }
-    await page.getByRole("heading", { name: "Keep the momentum." }).waitFor();
+    await page.getByRole("heading", { name: /answered\.$/ }).first().waitFor();
     const history = await page.evaluate(() => JSON.parse(localStorage.getItem("is:practice-history")));
     assert.equal(history[0].summary.turns.length, 5);
     assert.equal(new Set(history[0].summary.turns.map((x) => x.question)).size, 5);
