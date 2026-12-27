@@ -32,3 +32,16 @@ npm-debug.log*
 /research_notes/
 /reports/
 /HANDOFF.md
+
+# Local QA logs and live test output (may hold real data)
+/qa-server*.log
+/qa/*.txt
+/qa/*.log
+/qa/live-*
+/qa/audit-walk.mjs
+
+# Third-party skills for local AI tools, not part of the app
+/agent/
+/.claude/skills/
+/.agents/skills/*
+/skills-lock.json

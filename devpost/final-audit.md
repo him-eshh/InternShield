@@ -14,7 +14,7 @@ Method: Playwright on `next start -p 3511`. APIs were mocked or left to fail (50
 
 The three engines work. What's missing is a **front door and a through-line**. Home only pitches the scam check: there's no gradient hero, no onboarding, and no "try it with sample data" path. Profile is just an unlabeled avatar. Tailor has **no sample resume**, so a judge without a resume can't try it, and a failed or empty run is a dead end ("Couldn't draft edits. Try again."). The quick-question payoff Himesh asked for ("Added" plus the score change) is hidden behind a collapsed "What changed" row at the bottom of a 3,000px report. The report still repeats itself ("What stood out" restates the evidence cards). Practice works, but its pages look the least finished: a light-weight heading, a pale header that loses contrast in dark mode, a 3,900px setup page on phones, and "Keep the momentum." shown after 0 of 5 answered. About a third of the F1-F25 fixes were never applied, even though `v3-summary.md` reads as if they were.
 
-## 2. Himesh's requirements
+## 2. Owner's requirements
 
 | Requirement | Status | Evidence |
 |---|---|---|

@@ -11,7 +11,8 @@ npm run lint
 npx tsc --noEmit
 npx vitest run
 npm run build
-npm run eval    # labeled 88/88; report held-out separately (last documented 24/27)
+npm run security # keys, private files and personal details; required before a push
+npm run eval    # labeled 104/104; report held-out separately (last documented 25/27)
 ```
 
 Run gates against the final integrated tree. Browser QA and a bounded live smoke with fabricated inputs are separate checks. Do not infer final submission, demo, or deployment status from a stream summary.
@@ -19,7 +20,7 @@ Run gates against the final integrated tree. Browser QA and a bounded live smoke
 ## Rules
 
 - Keys only via `process.env` inside `lib/server/**`; never `NEXT_PUBLIC_`, never logged, never sent to the client. Never read or print `.env.local`.
-- Never commit `.env.local` or `devpost/learner-profile.md`. Never push, deploy, or touch remotes.
+- Never commit `.env.local` or `devpost/learner-profile.md`. Before every push to GitHub, run `npm run security` on the committed tree and look at any new images; push only if it passes and all gates are green. Never force-push. Never deploy without asking.
 - All example messages and test resumes are made up. Keep personal recruiter/scam messages out of tracked files and demos.
 - AI extracts quoted facts; deterministic `lib/scoring` rules set risk and the explanation uses those flags. Never use “safe” as a verdict.
 - Risk red/amber/green are reserved for risk results, always with icon and words. Tool colors: Check coral, Tailor teal, Practice violet.

@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "eval": "tsx eval/run.ts",
+    "security": "node qa/security-scan.mjs",
     "eval:live": "tsx eval/live.ts"
   },
   "dependencies": {
